@@ -304,6 +304,15 @@ body{padding-top:env(safe-area-inset-top)}
 .fsctl .row{justify-content:flex-start;margin:0}
 .fschords{padding:8px!important}#fschords{gap:6px}#fschords .chpic .gbox{width:74px}#fschords .chpic figcaption{font-size:20px}
 .fsbig{font:400 clamp(26px,5vw,36px)/1.1 "Lilita One",sans-serif}
+.ndhead{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ndbig{font:400 clamp(90px,24vw,150px)/.9 "Lilita One",sans-serif;color:var(--gold)}
+.ndfacts{display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.ndfacts li{background:var(--p1);border-radius:16px;padding:14px 16px;font-size:17px;line-height:1.5}
+.ndfacts li b{color:var(--gold)}
+.ndsec{margin-top:24px;display:grid;gap:10px}.ndsec h2{color:var(--gold);font-size:24px}
+.ndch{background:var(--p1);border-radius:18px;padding:14px;display:grid;gap:10px}
+.ndprog{display:flex;gap:8px;align-items:center;font-weight:800}
+.ndprog i{width:22px;height:22px;border-radius:50%;background:var(--p2);display:inline-block}.ndprog i.on{background:var(--good)}
 </style>
 </head>
 <body>
@@ -328,7 +337,7 @@ body{padding-top:env(safe-area-inset-top)}
             <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="none" stroke="#1b0b06" stroke-width="5"/><circle cx="26" cy="26" r="6" fill="#1b0b06"/><path d="M6 24h14M32 24h14M26 32v14" stroke="#1b0b06" stroke-width="5" stroke-linecap="round"/></svg>
             <span><b>Drive mode</b>Hands free. Every question and answer is spoken.</span>
           </button>
-          <div class="notd"><span class="nb" id="notdn">C</span><span><strong>Note of the day</strong><br><span class="mut" id="notdt">Play it a few times today.</span></span><button id="notdplay">Play</button></div>
+          <div class="notd" id="notdcard" role="button" tabindex="0" style="cursor:pointer"><span class="nb" id="notdn">C</span><span><strong>Note of the day</strong><br><span class="mut" id="notdt">Play it a few times today.</span><br><span style="color:var(--gold);font-weight:800;font-size:14px">Tap to explore →</span></span><button id="notdplay">Play</button></div>
           <button class="drivecta" id="goroutine" style="background:var(--good);color:#0b2a17"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="28" r="20" fill="none" stroke="#0b2a17" stroke-width="5"/><path d="M26 28V16" stroke="#0b2a17" stroke-width="5" stroke-linecap="round"/><rect x="20" y="2" width="12" height="6" rx="2" fill="#0b2a17"/></svg><span><b>Start today's practice</b>A guided 20 to 28 minute routine with spoken cues.</span></button>
           <button class="lescta" id="golesson"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M4 8h14a6 6 0 0 1 4 2 6 6 0 0 1 4-2h14v28H26a4 4 0 0 0-4 3 4 4 0 0 0-4-3H4z" fill="#241a00"/><path d="M22 10v28" stroke="var(--gold)" stroke-width="2"/></svg><span><b id="lesctat">Today's lesson</b><span id="lesctas">5 minutes</span></span></button>
         </div>
@@ -579,6 +588,15 @@ body{padding-top:env(safe-area-inset-top)}
   </section>
 </div>
 
+<div id="notdv" class="view">
+  <section class="band">
+    <div class="wrap" style="max-width:820px">
+      <div class="top" style="margin-bottom:12px"><button class="back" data-home>Back</button><h3>Note of the day</h3><span class="sp"></span><button class="btn2" id="ndprev" aria-label="Previous note">‹</button><button class="btn2" id="ndnext" aria-label="Next note">›</button></div>
+      <div id="ndbody"></div>
+    </div>
+  </section>
+</div>
+
 <div id="explore" class="view">
   <section class="band">
     <div class="wrap">
@@ -773,7 +791,7 @@ const START=new Date(2026,11,21);
 
 /* ---------- progress ---------- */
 const KEY='earquest.v1';
-const fresh=()=>({xp:0,lv:{iv:2,ch:2,pp:2,sd:3,fb:1,st:1,gc:1,mf:1,kb:1,rt:1},hist:{iv:[],ch:[],pp:[],sd:[],fb:[],st:[],gc:[],mf:[],kb:[],rt:[]},custom:{iv:null,ch:null,pp:null,sd:null},stats:{},streak:0,lastDay:'',best:{daily:0,speed:0},daily:{day:'',score:0},dailyCount:0,total:{q:0,c:0},maxCombo:0,driveQ:0,humQ:0,dirs:['up'],drive:{mix:['iv','ch','pp','hum'],pause:5,dirs:['up','tog'],len:20},guitar:{},changes:{},pair:'A-D',metro:{bpm:80,beats:4},log:{},notd:{day:'',n:0},lessons:{},fbv:2,rlen:28,song:{i:0,bpm:60,back:true,loop:false,click:true,pat:'D',speed:false,target:100},songsDone:0,chordView:'both',songStats:{},book:{},fs:{stage:0,ex:{}},t:0});
+const fresh=()=>({xp:0,lv:{iv:2,ch:2,pp:2,sd:3,fb:1,st:1,gc:1,mf:1,kb:1,rt:1},hist:{iv:[],ch:[],pp:[],sd:[],fb:[],st:[],gc:[],mf:[],kb:[],rt:[]},custom:{iv:null,ch:null,pp:null,sd:null},stats:{},streak:0,lastDay:'',best:{daily:0,speed:0},daily:{day:'',score:0},dailyCount:0,total:{q:0,c:0},maxCombo:0,driveQ:0,humQ:0,dirs:['up'],drive:{mix:['iv','ch','pp','hum'],pause:5,dirs:['up','tog'],len:20},guitar:{},changes:{},pair:'A-D',metro:{bpm:80,beats:4},log:{},notd:{day:'',n:0,found:0,done:'',coll:0},lessons:{},fbv:2,rlen:28,song:{i:0,bpm:60,back:true,loop:false,click:true,pat:'D',speed:false,target:100},songsDone:0,chordView:'both',songStats:{},book:{},fs:{stage:0,ex:{}},t:0});
 function norm(s){const f=fresh(),p=Object.assign(f,s||{});for(const k of['lv','hist','custom','drive','best','daily','metro','notd','total','song'])p[k]=Object.assign(fresh()[k],(s||{})[k]||{});if(p.fbv!==2){p.lv.fb=1;p.hist.fb=[];p.fbv=2}return p}
 let P=fresh();
 try{P=norm(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
@@ -1106,6 +1124,7 @@ const BADGES=[
  ['Golden ear','4 notes in the pitch wheel',()=>P.lv.pp>=4],
  ['Quick hands','30 chord changes in a minute',()=>Object.values(P.changes).some(a=>a.some(x=>x.n>=30))],
  ['Fret finder','All notes to fret 12',()=>P.lv.fb>=5],
+ ['Note collector','12 note-of-the-day challenges',()=>(P.notd.coll||0)>=12],
  ['Bookworm','10 lessons done',()=>lessonsDone()>=10]];
 const notdPc=()=>{const pl=pool('pp');return pl[((dayNum()%pl.length)+pl.length)%pl.length]};
 function rung(label,r,lock,custom){return `<div class="rung${lock?' lock':''}"><span>${label}</span><span class="bar"><i style="width:${r==null?0:Math.round(r*100)}%"></i></span><em>${lock?(custom?'off':'locked'):r==null?'new':Math.round(r*100)+'%'}</em></div>`}
@@ -1144,7 +1163,7 @@ function renderHome(){
 $('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const x=MODES[+b.dataset.i];if(x.s==='pp')return openPP();if(x.m==='rhythm')return openRhythm();startGame(x.m,x.s)};
 $('toolsel').onclick=e=>{const b=e.target.closest('[data-tool]');if(!b)return;const t=b.dataset.tool;if(t==='drive')return openDrive();if(t==='explore')return openExplore();if(t==='routine')return openRoutine();if(t==='tuner')return openTuner();if(t==='cheat')return openCheat();if(t==='fing')return openFS();if(t==='songs')return openSongs();if(t==='metro')openMetro();else openChanges()};
 $('gosettings').onclick=()=>show('settings');
-$('notdplay').onclick=()=>{unlock();const pc=notdPc();tone(48+pc,0,1.8,'piano');tone(60+pc,1.2,1.8,'piano');const t=day();if(P.notd.day!==t)P.notd={day:t,n:0};P.notd.n++;touchDay();if(P.notd.n===5){addXP(10);toast('Note of the day: 5 listens. +10 XP')}save();renderHome()};
+$('notdplay').onclick=e=>{e.stopPropagation();unlock();const pc=notdPc();tone(48+pc,0,1.8,'piano');tone(60+pc,1.2,1.8,'piano');const t=day();if(P.notd.day!==t)P.notd={day:t,n:0,found:0,done:'',coll:P.notd.coll||0};P.notd.n++;ndCheck();touchDay();if(P.notd.n===5){addXP(10);toast('Note of the day: 5 listens. +10 XP')}save();renderHome()};
 
 /* ---------- stats ---------- */
 function renderStats(){const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const l=P.log[day(d)]||{q:0,c:0,s:0};days.push({lab:d.toLocaleDateString(undefined,{weekday:'short'}),q:l.q,c:l.c,s:l.s})}
@@ -1690,6 +1709,59 @@ $('syncdis').onclick=()=>{sySet(null);SY.ready=false;syStatus();toast('Sync turn
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syPull()});
 setInterval(()=>{if(!document.hidden&&syGet())syStatus()},30000);
 if(syGet())setTimeout(syPull,300);
+
+
+/* ---------- note of the day page ---------- */
+const NDF=[
+ {n:'C',hz:'261.6',f:['**Middle C** sits near the centre of the piano, and it is the note on one ledger line below the treble staff.','**C major** is the only major key with no sharps or flats. On piano it uses only the white keys.','In do-re-mi, C is usually **do**, the home note everyone learns first.'],p:['Imagine, John Lennon (key of C)','Let It Be, The Beatles (key of C)']},
+ {n:'C♯ / D♭',hz:'277.2',f:['C♯ and D♭ are the **same key** on the piano, with two names. Which name you use depends on the key of the song.','Beethoven\'s **Moonlight Sonata** is in C♯ minor.','Debussy\'s **Clair de lune** is in D♭ major, a key with 5 flats.'],p:['Moonlight Sonata, Beethoven (C♯ minor)','Clair de lune, Debussy (D♭ major)']},
+ {n:'D',hz:'293.7',f:['D is your **4th string** played open.','D is a favourite key for fiddle and violin music, because the violin\'s open strings G, D, A and E ring along with it.','**Pachelbel\'s Canon**, played at countless weddings, is in D major.'],p:['Canon in D, Pachelbel','Toccata and Fugue in D minor, Bach']},
+ {n:'D♯ / E♭',hz:'311.1',f:['On piano it is the **second black key** in each group of two.','The alto saxophone is an **E♭ instrument**: when it reads a C, you hear an E♭.','Beethoven\'s heroic **Eroica** symphony (No. 3) is in E♭ major.'],p:['Symphony No. 3 Eroica, Beethoven (E♭)','Nocturne Op. 9 No. 2, Chopin (E♭)']},
+ {n:'E',hz:'329.6',f:['Your guitar\'s **lowest and highest open strings** are both E. The low one vibrates 82.4 times a second.','E minor is the classic **rock riff key**, because you can hit the open low E string between notes.','There is **no black key between E and F**. They are only a semitone apart.'],p:['Spring from The Four Seasons, Vivaldi (E major)','Enter Sandman, Metallica (E minor)']},
+ {n:'F',hz:'349.2',f:['F major has just **one flat**: B♭.','The full **F barre chord** is famous as the first big hurdle for beginner guitarists.','E to F is a half step, so F sits right after the gap with **no black key**.'],p:['Symphony No. 6 Pastoral, Beethoven (F major)','Concerto in F, Gershwin']},
+ {n:'F♯ / G♭',hz:'370.0',f:['The **five black keys** on the piano form the F♯ major pentatonic scale. Any black keys you play together sound good.','C to F♯ splits the octave exactly in half. This interval, the **tritone**, was once nicknamed "the devil in music".','On guitar, F♯ is fret 2 on both E strings.'],p:['Farewell Symphony, Haydn (F♯ minor)','Barcarolle, Chopin (F♯ major)']},
+ {n:'G',hz:'392.0',f:['G is your **3rd string** played open.','The **treble clef** is really a fancy letter G. Its curl circles the G line.','G, C and D are the classic **campfire chords**, enough for hundreds of songs.'],p:['Eine kleine Nachtmusik, Mozart (G major)','Minuet in G, from Bach\'s notebook for Anna Magdalena']},
+ {n:'G♯ / A♭',hz:'415.3',f:['Many **Baroque orchestras** tune A to 415 Hz, which is today\'s G♯. Their music sounds about a semitone lower than modern pianos.','The slow middle movement of Beethoven\'s **Pathétique** sonata is in A♭ major.','On guitar, G♯ is fret 4 on both E strings, and it is the note that turns Em into E.'],p:['Pathétique Sonata, 2nd movement, Beethoven (A♭)','Heroic Polonaise, Chopin (A♭ major)']},
+ {n:'A',hz:'440.0',f:['**A = 440 Hz** is the world\'s standard tuning pitch. Orchestras tune to an A played by the oboe.','A is your **5th string** played open, at 110 Hz.','**A minor** uses only white keys, the same notes as C major. They are relative keys.'],p:['Rondo alla Turca, Mozart (A minor)','Greensleeves (A minor, in your fingerstyle stage 12)']},
+ {n:'A♯ / B♭',hz:'466.2',f:['Trumpet, clarinet and tenor sax are **B♭ instruments**: their written C sounds as B♭.','B♭ is one of the most common **jazz and blues band** keys because of those horns.','F major\'s one flat is B♭.'],p:['Piano Sonata No. 2 Funeral March, Chopin (B♭ minor)','Hammerklavier Sonata, Beethoven (B♭ major)']},
+ {n:'B',hz:'493.9',f:['B is your **2nd string** played open.','In German, B♮ is called **H**. That is how Bach could spell his own name in notes: B♭ A C B♮.','B to C is a half step with **no black key** between.'],p:['Mass in B minor, Bach','Symphony No. 8 Unfinished, Schubert (B minor)']}];
+const ND={pc:0};
+function openNotd(pc){unlock();ND.pc=pc==null?notdPc():pc;renderNotd();show('notdv')}
+function ndChords(pc){return ['C','D','E','G','A','Am','Dm','Em','F','A7','B7','C7','D7','E7','G7'].filter(c=>CHL[c]&&CHL[c].k.some(m=>m%12===pc))}
+function renderNotd(){const pc=ND.pc,d=NDF[pc],today=notdPc()===pc,t=day();if(P.notd.day!==t)P.notd={day:t,n:0,found:0,done:'',coll:P.notd.coll||0};
+ const heard=P.notd.n,found=P.notd.found||0,fin=P.notd.done===t;
+ const marks=[];for(let j=0;j<6;j++)for(let f=0;f<=12;f++)if((STRINGS[j]+f)%12===pc)marks.push([j,f,NOTES[pc],'var(--gold)']);
+ const lowM=48+pc,hiM=60+pc,wr=m=>{const L=NOTES[m%12].replace('♯','#');return L.length>1?L+Math.floor(m/12-1):L+Math.floor(m/12-1)};
+ const stN=[wr(60+pc)+':h',wr(72+pc)+':h'],chs=ndChords(pc);
+ $('ndbody').innerHTML=`<div class="ndhead"><div class="ndbig">${NOTES[pc]}</div><div><div class="kick" style="color:var(--gold);font-weight:800;text-transform:uppercase;font-size:14px">${today?'Today\'s note':'Browsing'}</div><h1 style="font-size:28px">${d.n}</h1><p class="mut" style="margin:4px 0">${d.hz} Hz above middle C</p><div class="snds"><button class="snd" id="ndplay">${PLAYI}Hear it (low, high)</button><button class="btn2" id="ndgt">On guitar</button></div></div></div>
+ <div class="ndsec"><h2>Fun facts</h2><ul class="ndfacts">${d.f.map(x=>`<li>${mdHtml(x).replace(/^<p>|<\/p>$/g,'')}</li>`).join('')}</ul></div>
+ <div class="ndsec"><h2>Where it is on the guitar</h2><p class="mut" style="margin:0">Every ${NOTES[pc]} up to fret 12. Tap any spot to hear it.</p><div class="fig">${neck({frets:12,marks,click:true})}</div></div>
+ <div class="ndsec"><h2>On the piano</h2><div class="fig">${keysSvg({from:48,oct:2,hl:[lowM,hiM,72+pc].filter(m=>m<=72),lab:'white'})}</div></div>
+ <div class="ndsec"><h2>On the staff</h2><div class="fig staff">${staffFig({n:stN,lab:true})}</div></div>
+ <div class="ndsec"><h2>Chords with ${NOTES[pc]} in them</h2>${chs.length?`<div class="fig chrow">${chs.map(c=>`<div data-ndc="${c}" style="cursor:pointer">${chordPic(c,false,'guitar')}</div>`).join('')}</div>`:'<p class="mut">None of your open chords use it. It shows up in barre chords later.</p>'}</div>
+ <div class="ndsec"><h2>Famous music in its key</h2><ul class="ndfacts">${d.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+ ${today?`<div class="ndsec"><h2>Daily challenge</h2><div class="ndch">${fin?'<p style="margin:0"><b style="color:var(--good)">Done for today!</b> Come back tomorrow for a new note.</p>':''}
+   <div class="ndprog">Find it: ${[0,1,2].map(i=>`<i class="${i<found?'on':''}"></i>`).join('')} <span class="mut" style="font-weight:400">tap 3 different ${NOTES[pc]}s below</span></div>
+   <div class="fig" id="ndfind">${neck({frets:12,click:true})}</div>
+   <div class="ndprog">Hum it: ${[0,1,2,3,4].map(i=>`<i class="${i<heard?'on':''}"></i>`).join('')} <span class="mut" style="font-weight:400">play it and hum it back, 5 times</span></div>
+   <div class="row" style="justify-content:flex-start;margin:0"><button class="btn" id="ndhum">Play and hum</button></div>
+   <p class="mut" style="margin:0">Finish both for +15 XP. ${P.notd.coll||0} of 12 challenges toward the Note collector badge.</p></div></div>`:`<p class="note" style="margin-top:20px"><a href="#" id="ndtoday" style="color:var(--gold)">Back to today's note (${NOTES[notdPc()]})</a> for the daily challenge.</p>`}`;
+ ND.hit=new Set()}
+function ndCheck(){const t=day();if(P.notd.done!==t&&(P.notd.found||0)>=3&&P.notd.n>=5){P.notd.done=t;P.notd.coll=(P.notd.coll||0)+1;addXP(15);toast('Note of the day challenge done! +15 XP');touchDay()}}
+$('ndbody').onclick=e=>{const t=e.target;unlock();const pc=ND.pc;
+ if(t.id==='ndplay'){tone(48+pc,0,1.6,'piano');tone(60+pc,1.1,1.6,'piano');return}
+ if(t.id==='ndgt'){const m=[40,45,50,55,59,64].map(o=>o+((pc-o%12+12)%12)).sort((a,b)=>a-b)[0];tone(m,0,2,'guitar');tone(m+12,.9,2,'guitar');return}
+ if(t.id==='ndtoday'){e.preventDefault();openNotd();return}
+ if(t.id==='ndhum'){tone(48+pc,0,1.8,'piano');tone(60+pc,1.2,1.8,'piano');P.notd.n++;if(P.notd.n===5)addXP(10);ndCheck();save();renderNotd();renderHome();return}
+ const c=t.closest('[data-ndc]');if(c){strumChord(c.dataset.ndc,0,2.2,.22);return}
+ const h=t.closest('.hit');if(!h)return;const m=+h.dataset.m;
+ if(t.closest('#ndfind')){const key=h.dataset.s+'.'+h.dataset.f;if(m%12===pc){tone(m,0,1,'guitar');if(!ND.hit.has(key)&&(P.notd.found||0)<3){ND.hit.add(key);P.notd.found=(P.notd.found||0)+1;ndCheck();save();const y=scrollY;renderNotd();ND.hit.add(key);scrollTo(0,y);
+    const f=$('ndfind');if(f)f.innerHTML=neck({frets:12,click:true,marks:[...ND.hit].map(k=>{const [j,fr]=k.split('.').map(Number);return [j,fr,NOTES[pc],'var(--good)']})})}}
+  else{tone(m,0,.6,'guitar');toast('That is '+NOTES[m%12]+'. Keep looking for '+NOTES[pc])}return}
+ tone(m,0,1.2,h.hasAttribute('data-s')?'guitar':'piano')};
+$('ndprev').onclick=()=>{ND.pc=(ND.pc+11)%12;renderNotd();scrollTo(0,0)};$('ndnext').onclick=()=>{ND.pc=(ND.pc+1)%12;renderNotd();scrollTo(0,0)};
+$('notdcard').onclick=e=>{if(e.target.closest('#notdplay'))return;openNotd()};
+$('notdcard').onkeydown=e=>{if(e.key==='Enter')openNotd()};
 
 function progCode(){return 'EQ1:'+btoa(unescape(encodeURIComponent(JSON.stringify(P))))}
 function renderMove(){const m=$('movebar');
