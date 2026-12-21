@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ear Quest Tuner</title>
+<meta name="theme-color" content="#0e2427">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EQ Tuner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e2427;--p1:#16393d;--p2:#1f4a4f;--line:#2c5c61;--ink:#f6efe3;--mut:#a9c3c0;--acc:#ff6b4a;--gold:#ffc94d;--good:#7ee0a1;--bad:#ff4d6d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;padding:max(env(safe-area-inset-top),12px) 16px max(env(safe-area-inset-bottom),16px)}
+h1,h2,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;border:0;border-radius:14px;min-height:48px;cursor:pointer}
+a{color:var(--gold)}
+.wrap{max-width:560px;margin:0 auto;display:grid;gap:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top h1{font-size:28px}.top a{font-weight:800;text-decoration:none;background:var(--p2);color:var(--ink);padding:10px 14px;border-radius:14px}
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1;background:var(--p2);font-weight:800}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#241a00}
+.screen{background:var(--p1);border-radius:24px;padding:18px;display:grid;gap:10px;justify-items:center;text-align:center}
+.note{font:400 clamp(96px,30vw,150px)/1 "Lilita One",sans-serif;color:var(--ink);transition:color .15s}
+.note sup{font-size:.38em;vertical-align:top;margin-left:2px}.note sub{font-size:.3em;color:var(--mut);margin-left:2px}
+.note.ok{color:var(--good)}
+.hz{color:var(--mut);font-weight:700;min-height:1.4em}
+.hint{font:400 24px/1.1 "Lilita One",sans-serif;min-height:1.2em}
+.hint.ok{color:var(--good)}.hint.lo{color:var(--gold)}.hint.hi{color:var(--acc)}
+#meter{width:100%;max-width:420px;display:block}
+.strings{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%}
+.strings button{background:var(--p2);font:400 22px/1 "Lilita One",sans-serif;display:grid;gap:2px;padding:6px 0}
+.strings button small{font:700 11px Nunito,sans-serif;color:var(--mut)}
+.strings button.on{outline:3px solid var(--gold)}
+.strings button.done{background:var(--good);color:#0b2a17}.strings button.done small{color:#0b2a17}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+.btn{background:var(--acc);color:#1b0b06;font-weight:800;padding:0 22px}
+.btn2{background:var(--p2);font-weight:800;padding:0 18px}
+.tog[aria-pressed=true]{background:var(--gold);color:#241a00}
+#start{font:400 26px "Lilita One",sans-serif;min-height:72px;width:100%}
+.muted{color:var(--mut);font-size:14px}
+canvas{width:100%;height:160px;background:var(--bg);border-radius:14px;display:block}
+.picker{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%}
+.picker button{background:var(--p2);font-weight:800;min-height:42px}
+.picker button[aria-pressed=true]{background:var(--gold);color:#241a00}
+.prog{height:12px;width:100%;background:var(--bg);border-radius:8px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--good)}
+.cal{display:flex;align-items:center;gap:10px;justify-content:center}
+.cal button{width:48px;background:var(--p2);font-weight:800}
+.err{background:var(--bad);color:#2a0710;border-radius:14px;padding:12px;font-weight:700}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Ear Quest Tuner</h1><a href="https://claude.ai/artifact/DchL9vQW6625vHuZJ8BzyU">Back to Ear Quest</a></div>
+  <div class="tabs" id="tabs"><button data-m="guitar" aria-pressed="true">Guitar</button><button data-m="voice" aria-pressed="false">Voice</button><button data-m="chrom" aria-pressed="false">Piano / any</button></div>
+
+  <div class="screen">
+    <div class="note" id="note">–</div>
+    <div class="hz" id="hz">Tap Start and allow the microphone</div>
+    <svg id="meter" viewBox="0 0 300 150" aria-hidden="true">
+      <path d="M30 140 A120 120 0 0 1 270 140" fill="none" stroke="#2c5c61" stroke-width="18" stroke-linecap="round"/>
+      <path d="M137.5 20.6 A120 120 0 0 1 162.5 20.6" fill="none" stroke="#7ee0a1" stroke-width="18"/>
+      <g font-family="Nunito,sans-serif" font-size="12" font-weight="800" fill="#a9c3c0" text-anchor="middle"><text x="30" y="122">-50</text><text x="150" y="50">0</text><text x="270" y="122">+50</text><text x="62" y="70">flat</text><text x="238" y="70">sharp</text></g>
+      <g id="needle"><rect x="148" y="26" width="4" height="114" rx="2" fill="#f6efe3"/></g>
+      <circle cx="150" cy="140" r="9" fill="#f6efe3"/>
+    </svg>
+    <div class="hint" id="hint"></div>
+
+    <div id="gpanel" style="width:100%;display:grid;gap:10px">
+      <div class="strings" id="strings"></div>
+      <div class="row"><button class="btn2 tog" id="auto" aria-pressed="true">Auto-detect string</button><button class="btn2" id="ref">Play reference</button></div>
+    </div>
+
+    <div id="vpanel" hidden style="width:100%;display:grid;gap:10px">
+      <canvas id="trail" width="800" height="320"></canvas>
+      <p class="muted" style="margin:0">Your pitch over the last few seconds. The gold line is the target note.</p>
+      <div class="picker" id="vpick"></div>
+      <div class="row"><button class="btn2 tog" id="voct" aria-pressed="false">Higher voice</button><button class="btn2" id="vplay">Play target</button><button class="btn" id="vgame">Match 10 notes</button></div>
+      <div class="prog"><i id="vprog"></i></div>
+      <div class="muted" id="vmsg">Pick a target note, play it, then sing and hold it until the bar fills.</div>
+    </div>
+
+    <div id="cpanel" hidden class="muted">Shows any note from your piano, guitar or voice. A digital piano never needs tuning; use this to check an acoustic piano string or any instrument.</div>
+
+    <button class="btn" id="start">Start</button>
+    <div class="err" id="err" hidden></div>
+  </div>
+
+  <div class="cal"><span class="muted">Reference A4 =</span><button id="calm">−</button><b id="a4">440 Hz</b><button id="calp">+</button></div>
+  <p class="muted">How to tune a guitar string: pluck it, let it ring, and watch the needle. Left (flat) means tighten the peg a little. Right (sharp) means loosen it below the note, then come back up. Green means done. Hold your phone near the guitar's sound hole in a quiet room.</p>
+</div>
+
+<script>
+const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const GSTR=[[40,'E','6'],[45,'A','5'],[50,'D','4'],[55,'G','3'],[59,'B','2'],[64,'E','1']];
+const $=id=>document.getElementById(id);
+let A4=+(localStorage.getItem('eqt.a4')||440),mode='guitar',ctx=null,an=null,buf=null,stream=null,running=false,lock=null,auto=true,sel=5,hist=[],done={},trail=[],inTuneSince=0;
+const V={t:9,hi:false,game:null,hold:0};
+const midiF=m=>A4*Math.pow(2,(m-69)/12),fMidi=f=>69+12*Math.log2(f/A4);
+function noteOf(m){const r=Math.round(m);return {r,n:NAMES[(r%12+12)%12],o:Math.floor(r/12)-1,c:(m-r)*100}}
+
+/* YIN pitch detection */
+function yin(b,sr){const N=b.length,W=Math.floor(N/2),d=new Float32Array(W);let rms=0;for(let i=0;i<N;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/N);if(rms<0.008)return null;
+ const tmin=Math.floor(sr/1100),tmax=Math.min(W-1,Math.floor(sr/60));
+ for(let t=1;t<=tmax;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}d[t]=s}
+ let run=0;d[0]=1;for(let t=1;t<=tmax;t++){run+=d[t];d[t]=run?d[t]*t/run:1}
+ let tau=-1;for(let t=tmin;t<=tmax;t++){if(d[t]<0.12){while(t+1<=tmax&&d[t+1]<d[t])t++;tau=t;break}}
+ if(tau<0)return null;const a=d[tau-1],bb=d[tau],c=d[tau+1]||bb,den=a+c-2*bb,sh=den?(a-c)/(2*den):0;
+ return {f:sr/(tau+sh),clar:1-bb,rms}}
+
+async function start(){$('err').hidden=true;
+ try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const src=ctx.createMediaStreamSource(stream);an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);src.connect(an);
+  running=true;$('start').textContent='Stop';$('hz').textContent='Listening…';
+  try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+  loop()}
+ catch(e){$('err').hidden=false;$('err').textContent=e.name==='NotAllowedError'?'The microphone was blocked. On iPhone: Settings > Safari > Microphone > Allow (or tap aA in the address bar > Website Settings > Microphone). Then reload this page.':'Could not start the microphone: '+e.message}}
+function stop(){running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(lock){lock.release().catch(()=>{});lock=null}$('start').textContent='Start';$('hz').textContent='Stopped';$('hint').textContent='';setNeedle(0,false)}
+$('start').onclick=()=>running?stop():start();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)stop()});
+
+function setNeedle(c,show){const a=Math.max(-50,Math.min(50,c))*1.6;$('needle').setAttribute('transform',`rotate(${a} 150 140)`);$('needle').style.opacity=show?1:.3}
+let last=0;
+function loop(){if(!running)return;requestAnimationFrame(loop);an.getFloatTimeDomainData(buf);const r=yin(buf,ctx.sampleRate),now=performance.now();
+ if(r&&r.clar>0.8){hist.push(r.f);if(hist.length>5)hist.shift();const f=hist.slice().sort((a,b)=>a-b)[Math.floor(hist.length/2)];last=now;show(f)}
+ else if(now-last>700){hist=[];if(mode==='voice')trail.push(null);$('hint').textContent='';$('hint').className='hint';setNeedle(0,false);$('note').classList.remove('ok');inTuneSince=0;if(mode==='voice')drawTrail()}}
+function show(f){const m=fMidi(f);
+ if(mode==='guitar'){let tgt=sel;if(auto){let best=0,bd=99;GSTR.forEach(([gm],i)=>{const dd=Math.abs(m-gm);if(dd<bd){bd=dd;best=i}});tgt=best;if(sel!==best){sel=best;renderStrings()}}
+  const gm=GSTR[tgt][0],c=(m-gm)*100,ok=Math.abs(c)<5;$('note').innerHTML=GSTR[tgt][1]+'<sub>'+GSTR[tgt][2]+'</sub>';$('note').classList.toggle('ok',ok);
+  $('hz').textContent=f.toFixed(1)+' Hz (target '+midiF(gm).toFixed(1)+')';setNeedle(c,true);
+  const h=$('hint');if(Math.abs(c)>=100){h.textContent=c<0?'Much too low. Tighten.':'Much too high. Loosen.';h.className='hint '+(c<0?'lo':'hi')}else if(ok){h.textContent='In tune!';h.className='hint ok'}else{h.textContent=c<0?'Flat. Tighten a little.':'Sharp. Loosen a little.';h.className='hint '+(c<0?'lo':'hi')}
+  if(ok){if(!inTuneSince)inTuneSince=performance.now();else if(performance.now()-inTuneSince>800&&!done[tgt]){done[tgt]=1;renderStrings();if(navigator.vibrate)navigator.vibrate(60)}}else inTuneSince=0;return}
+ const n=noteOf(m),ok=Math.abs(n.c)<5;$('note').innerHTML=n.n+'<sub>'+n.o+'</sub>';$('note').classList.toggle('ok',ok);$('hz').textContent=f.toFixed(1)+' Hz, '+(n.c>=0?'+':'')+n.c.toFixed(0)+' cents';setNeedle(n.c,true);
+ const h=$('hint');h.textContent=ok?'In tune':n.c<0?'A little flat':'A little sharp';h.className='hint '+(ok?'ok':n.c<0?'lo':'hi');
+ if(mode==='voice'){trail.push(m);vCheck(m);drawTrail()}}
+
+/* guitar */
+function renderStrings(){$('strings').innerHTML=GSTR.map(([m,n,l],i)=>`<button data-s="${i}" class="${i===sel?'on':''} ${done[i]?'done':''}">${n}<small>string ${l}</small></button>`).join('')}
+$('strings').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;sel=+b.dataset.s;auto=false;$('auto').setAttribute('aria-pressed','false');renderStrings();if(!running){$('note').innerHTML=GSTR[sel][1]+'<sub>'+GSTR[sel][2]+'</sub>'}};
+$('auto').onclick=()=>{auto=!auto;$('auto').setAttribute('aria-pressed',auto)};
+function pluck(m,dur){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();const f=midiF(m),t=ctx.currentTime,g=ctx.createGain();g.connect(ctx.destination);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ [1,2,3,4].forEach((h,i)=>{const o=ctx.createOscillator(),og=ctx.createGain();o.frequency.value=f*h;og.gain.value=[1,.5,.25,.12][i];o.connect(og);og.connect(g);o.start(t);o.stop(t+dur)})}
+$('ref').onclick=()=>{const was=running;if(was)stop();pluck(GSTR[sel][0],2.5);if(was)setTimeout(start,2600)};
+
+/* voice */
+function vRange(){return V.hi?[60,72]:[48,60]}
+function renderPick(){const [lo]=vRange();$('vpick').innerHTML=NAMES.map((n,i)=>`<button data-v="${i}" aria-pressed="${V.t===i}">${n}</button>`).join('')}
+$('vpick').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;V.t=+b.dataset.v;V.hold=0;renderPick();vPlay()};
+$('voct').onclick=()=>{V.hi=!V.hi;$('voct').setAttribute('aria-pressed',V.hi);vPlay()};
+const vTarget=()=>vRange()[0]+V.t;
+function vPlay(){const was=running;if(was)stop();pluck(vTarget(),1.6);if(was)setTimeout(start,1700)}
+$('vplay').onclick=vPlay;
+$('vgame').onclick=()=>{V.game={n:0,score:0};V.t=Math.floor(Math.random()*12);renderPick();$('vmsg').textContent='Note 1 of 10: listen, then sing it.';vPlay();if(!running)setTimeout(start,1800)};
+let vLast=0;
+function vCheck(m){const tm=vTarget();let c=(m-tm)*100;c=((c%1200)+1800)%1200-600;const now=performance.now(),dt=vLast?Math.min(100,now-vLast):16;vLast=now;
+ if(Math.abs(c)<25)V.hold+=dt;else V.hold=Math.max(0,V.hold-dt*.5);$('vprog').style.width=Math.min(100,V.hold/15)+'%';
+ if(V.hold>=1500){V.hold=0;$('vprog').style.width='0';if(navigator.vibrate)navigator.vibrate(80);
+  if(V.game){V.game.n++;V.game.score++;if(V.game.n>=10){$('vmsg').textContent='Done! You matched 10 notes.';V.game=null}else{V.t=Math.floor(Math.random()*12);renderPick();$('vmsg').textContent='Nice! Note '+(V.game.n+1)+' of 10.';setTimeout(vPlay,500)}}
+  else $('vmsg').textContent='Matched '+NAMES[V.t]+'! Pick another note.'}}
+function drawTrail(){const cv=$('trail'),g=cv.getContext('2d'),W=cv.width,H=cv.height;if(trail.length>240)trail=trail.slice(-240);g.clearRect(0,0,W,H);
+ const tm=vTarget(),lo=tm-7,hi=tm+7,y=m=>H-(m-lo)/(hi-lo)*H;g.strokeStyle='#2c5c61';g.lineWidth=1;for(let k=lo;k<=hi;k++){g.beginPath();g.moveTo(0,y(k));g.lineTo(W,y(k));g.stroke()}
+ g.strokeStyle='#ffc94d';g.lineWidth=4;g.beginPath();g.moveTo(0,y(tm));g.lineTo(W,y(tm));g.stroke();
+ g.strokeStyle='#7ee0a1';g.lineWidth=5;g.beginPath();let pen=false;trail.forEach((m,i)=>{const x=i/240*W;if(m==null){pen=false;return}let mm=m;while(mm-tm>6)mm-=12;while(tm-mm>6)mm+=12;if(!pen){g.moveTo(x,y(mm));pen=true}else g.lineTo(x,y(mm))});g.stroke()}
+
+/* tabs, calibration */
+$('tabs').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;[...$('tabs').children].forEach(x=>x.setAttribute('aria-pressed',x===b));
+ $('gpanel').hidden=mode!=='guitar';$('vpanel').hidden=mode!=='voice';$('cpanel').hidden=mode!=='chrom';trail=[];if(mode==='voice')drawTrail();$('note').textContent='–'};
+function setA4(v){A4=Math.max(430,Math.min(450,v));localStorage.setItem('eqt.a4',A4);$('a4').textContent=A4+' Hz'}
+$('calm').onclick=()=>setA4(A4-1);$('calp').onclick=()=>setA4(A4+1);
+setA4(A4);renderStrings();renderPick();setNeedle(0,false);
+const q=new URLSearchParams(location.search).get('mode');if(q&&document.querySelector(`[data-m="${q}"]`))document.querySelector(`[data-m="${q}"]`).click();
+</script>
+</body>
+</html>
