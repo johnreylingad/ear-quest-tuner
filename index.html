@@ -684,7 +684,20 @@ body{padding-top:env(safe-area-inset-top)}
   <section class="band">
     <div class="wrap" style="max-width:820px">
       <div class="top" style="margin-bottom:16px"><button class="back" data-home>Back</button><h3>Settings</h3></div>
-      <h2>Chord pictures</h2>
+      <h2>Sync between devices</h2>
+      <div class="card" id="synccard">
+        <p class="mut">Keeps your phone and PC in step through a secret gist on your GitHub account. Do this once on each device.</p>
+        <div id="syncoff">
+          <p class="mut" style="margin:8px 0">1. <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Ear%20Quest%20sync" target="_blank" rel="noopener" style="color:var(--gold)">Make a GitHub token</a> with only <b>gist</b> ticked (expiration: No expiration or 1 year), then copy it.<br>2. Paste it here and tap Turn on sync.</p>
+          <input id="synctok" type="password" autocomplete="off" placeholder="ghp_..." aria-label="GitHub token" style="width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit">
+          <div class="seg" style="margin-top:10px"><button class="btn" id="syncon">Turn on sync</button></div>
+        </div>
+        <div id="syncyes" hidden>
+          <p style="margin:6px 0"><b style="color:var(--good)">Sync is on.</b> <span class="mut" id="syncst"></span></p>
+          <div class="seg"><button class="btn2" id="syncnow">Sync now</button><button class="btn2" id="syncdis">Turn off on this device</button></div>
+        </div>
+      </div>
+      <h2 style="margin-top:28px">Chord pictures</h2>
       <div class="card"><p class="mut">How chords are drawn in songs, games, lessons and one-minute changes.</p><div class="dirs" id="cview"></div></div>
       <h2 style="margin-top:28px">Custom training</h2>
       <p class="mut" style="margin-bottom:14px">Choose exactly what each skill drills. While a custom set is on, auto-unlock pauses for that skill. Pick at least 2 items.</p>
@@ -765,7 +778,7 @@ function norm(s){const f=fresh(),p=Object.assign(f,s||{});for(const k of['lv','h
 let P=fresh();
 try{P=norm(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
 let db=null,saveT=0;
-function save(){P.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}
+function save(){P.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(typeof syncSoon==='function')syncSoon();
   clearTimeout(saveT);saveT=setTimeout(()=>{if(db)db.doc('progress/main').set(JSON.parse(JSON.stringify(P))).catch(()=>{})},1500)}
 const day=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dayNum=()=>{const d=new Date();return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-START)/864e5)};
@@ -1646,6 +1659,38 @@ function ftBar(){const S=ftSteps(),st=S[FT.step];$('fsbar').hidden=false;$('fsba
 $('fsbar').onclick=e=>{if(e.target.id==='ftstop'){fsStop();fsTimerStop()}if(e.target.id==='ftnext')ftGo(FT.step+1)};
 $('fstimer').onclick=()=>{unlock();FT.on=true;clearInterval(FT.iv);FT.iv=setInterval(()=>{if(!FT.on)return;FT.left--;if(FT.left<=0)ftGo(FT.step+1);else ftBar()},1000);ftGo(0);scrollTo(0,0)};
 
+
+/* ---------- sync via GitHub gist ---------- */
+var SY={k:'earquest.sync',file:'earquest-progress.json',busy:false,ready:false,t:null,last:0,err:''};
+function syGet(){try{return JSON.parse(localStorage.getItem('earquest.sync')||'null')}catch(e){return null}}
+function sySet(v){try{v?localStorage.setItem(SY.k,JSON.stringify(v)):localStorage.removeItem(SY.k)}catch(e){}}
+async function gh(path,opt){const c=syGet()||{},tok=(opt&&opt.tok)||c.token;const res=await fetch('https://api.github.com'+path,{method:(opt&&opt.method)||'GET',headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:opt&&opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});
+ if(!res.ok){const e=new Error(res.status===401?'The token was not accepted. Make a new one with gist ticked.':res.status===404?'Gist not found.':'GitHub said '+res.status);e.status=res.status;throw e}return res.json()}
+async function syRemote(id){const g=await gh('/gists/'+id);const f=g.files&&g.files[SY.file];if(!f)return null;let txt=f.content;if(f.truncated)txt=await (await fetch(f.raw_url,{cache:'no-store'})).text();return JSON.parse(txt)}
+const syStrip=x=>{const o=JSON.parse(JSON.stringify(x));return o};
+async function syPush(){const c=syGet();if(!c||!c.gist)return;await gh('/gists/'+c.gist,{method:'PATCH',body:{files:{[SY.file]:{content:JSON.stringify(syStrip(P))}}}});SY.last=Date.now();SY.err='';syStatus()}
+async function syPull(){const c=syGet();if(!c||!c.gist||SY.busy)return;SY.busy=true;
+ try{const r=await syRemote(c.gist);if(r&&'xp' in r&&(r.t||0)>(P.t||0)){P=norm(r);try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(view==='home')renderHome();if(view==='settings')renderSettings();toast('Progress synced from your other device')}
+  else if(!r||(P.t||0)>(r.t||0))await syPush();SY.last=Date.now();SY.err=''}
+ catch(e){SY.err=e.message}finally{SY.busy=false;SY.ready=true;syStatus()}}
+function syncSoon(){if(!SY||!syGet()||!SY.ready)return;clearTimeout(SY.t);SY.t=setTimeout(()=>syPush().catch(e=>{SY.err=e.message;syStatus()}),4000)}
+function syStatus(){const c=syGet();if(!$('syncoff'))return;$('syncoff').hidden=!!c;$('syncyes').hidden=!c;if(!c)return;
+ const m=SY.last?Math.round((Date.now()-SY.last)/60000):null;$('syncst').textContent=SY.err?'Problem: '+SY.err:m==null?'Checking…':m<1?'Synced just now.':'Synced '+m+' min ago.'}
+const lvTxt=x=>'level '+lvOf(x.xp||0)+', '+(x.xp||0)+' XP';
+$('syncon').onclick=async()=>{const tok=$('synctok').value.trim();if(!tok)return toast('Paste your token first');$('syncon').disabled=true;$('syncon').textContent='Connecting…';
+ try{const list=await gh('/gists?per_page=100',{tok});const g=list.find(x=>x.files&&x.files[SY.file]);
+  if(!g){const n=await gh('/gists',{tok,method:'POST',body:{public:false,description:'Ear Quest progress (synced by the app)',files:{[SY.file]:{content:JSON.stringify(syStrip(P))}}}});sySet({token:tok,gist:n.id});SY.ready=true;SY.last=Date.now();toast('Sync is on. Now do the same on your other device.')}
+  else{sySet({token:tok,gist:g.id});const r=await syRemote(g.id);
+   if(r&&'xp' in r&&(r.xp||0)!==(P.xp||0)){ask('Which progress should we keep?',`Online: ${lvTxt(r)}. This device: ${lvTxt(P)}. Yes loads the online progress here. Cancel keeps this device's progress and replaces the online copy.`,()=>{P=norm(r);try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}SY.ready=true;SY.last=Date.now();renderSettings();toast('Loaded your online progress')});
+    $('mno').onclick=()=>{$('modal').hidden=true;SY.ready=true;syPush().then(()=>toast('Online copy replaced with this device')).catch(e=>{SY.err=e.message;syStatus()})}}
+   else{SY.ready=true;await syPull();toast('Sync is on')}}}
+ catch(e){toast(e.message||'Could not connect')}finally{$('syncon').disabled=false;$('syncon').textContent='Turn on sync';$('synctok').value='';syStatus()}};
+$('syncnow').onclick=()=>{SY.ready=true;syPull()};
+$('syncdis').onclick=()=>{sySet(null);SY.ready=false;syStatus();toast('Sync turned off on this device. Your gist is still on GitHub.')};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syPull()});
+setInterval(()=>{if(!document.hidden&&syGet())syStatus()},30000);
+if(syGet())setTimeout(syPull,300);
+
 function progCode(){return 'EQ1:'+btoa(unescape(encodeURIComponent(JSON.stringify(P))))}
 function renderMove(){const m=$('movebar');
  if(!ONGH){m.hidden=false;m.innerHTML=`<b>Ear Quest has a new home</b><p>The new version has the mic tuner built in and gets every future update. This link stays, but won't get new features. Bring your progress in 2 taps:</p><div class="row"><button id="mvcopy">1. Copy my progress</button><a href="${NEWURL}" target="_blank" rel="noopener">2. Open the new app</a></div><p style="font-size:14px">On iPhone: open the new link in Safari, tap Share, then Add to Home Screen. Open it from the new icon, go to Settings, paste the code under "Move or back up your progress", and tap Import progress.</p>`;
@@ -1722,7 +1767,7 @@ const PRESETS=[
  {l:'3rds and 5ths',t:'iv',v:['m3','M3','P5']},{l:'4ths, 5ths, octaves',t:'iv',v:['P4','P5','P8']},
  {l:'Major vs minor',t:'ch',v:['maj','min']},{l:'Do, mi, so',t:'sd',v:['1','3','5']}];
 const same=(a,b)=>!!a&&a.length===b.length&&b.every(x=>a.includes(x));
-function renderSettings(){$('cview').innerHTML=[['guitar','Guitar'],['piano','Piano'],['both','Both']].map(([k,l])=>`<button class="tog" data-cv="${k}" aria-pressed="${P.chordView===k}">${l}</button>`).join('');
+function renderSettings(){if(typeof syStatus==='function')syStatus();$('cview').innerHTML=[['guitar','Guitar'],['piano','Piano'],['both','Both']].map(([k,l])=>`<button class="tog" data-cv="${k}" aria-pressed="${P.chordView===k}">${l}</button>`).join('');
  $('presets').innerHTML=PRESETS.map((p,i)=>`<button class="tog" data-pre="${i}" aria-pressed="${same(P.custom[p.t],p.v)}">${p.l}</button>`).join('');
  $('customs').innerHTML=CUSTOM.map(c=>{const on=!!P.custom[c.t],sel=on?P.custom[c.t].map(String):pool(c.t).map(x=>String(c.t==='pp'?x:x.k));
   return `<div class="card"><strong>${SKILL[c.t]}</strong><div class="seg"><button class="tog" data-mode="${c.t}:auto" aria-pressed="${!on}">Auto-unlock</button><button class="tog" data-mode="${c.t}:custom" aria-pressed="${on}">Custom set</button></div>
