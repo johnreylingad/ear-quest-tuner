@@ -320,6 +320,7 @@ body{padding-top:env(safe-area-inset-top)}
 .pno{position:relative;height:min(58vh,300px);touch-action:none;user-select:none;-webkit-user-select:none;display:flex;border-radius:14px;overflow:hidden;background:#14110f;padding:4px 4px 6px}
 .pno .wk{flex:1;height:100%;margin:0 2px;background:#f6efe3;border-radius:0 0 10px 10px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;font:800 18px Nunito,sans-serif;color:#14110f;transition:background .05s}
 .pno .bk{position:absolute;top:4px;height:60%;background:#14110f;border:2px solid #000;border-radius:0 0 8px 8px;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font:800 12px Nunito,sans-serif;color:#f6efe3}
+.pno .hd{background:var(--acc)!important;color:#1b0b06!important}
 .pno .on{background:var(--gold)!important;color:#241a00!important}.pno .tg{background:var(--good)!important}.pno .tg.bk{background:#2fa564!important}.pno .no{background:var(--bad)!important}
 .gtr{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;display:grid;border-radius:14px;overflow:hidden;background:#5a3a22}
 .gtr .cell{position:relative;border-right:3px solid #c9c9c9;display:flex;align-items:center;justify-content:center}
@@ -1818,7 +1819,8 @@ $('notdcard').onkeydown=e=>{if(e.key==='Enter')openNotd()};
 
 
 /* ---------- playable instruments ---------- */
-const IN={inst:'piano',oct:4,lab:true,pos:0,fr:[0,0,0,0,0,0],mode:null,rec:null,recOn:false};
+const ICH=['open','C','G','D','A','E','F','Am','Em','Dm','A7','D7','E7','G7'];
+const IN={pch:[],pchn:'',inst:'piano',oct:4,lab:true,pos:0,fr:[0,0,0,0,0,0],mode:null,rec:null,recOn:false};
 const GPOS=[0,2,4,6],GOPEN=[64,59,55,50,45,40]; /* string 1..6 top to bottom */
 const ITUNES=[['Ode to Joy',[64,64,65,67,67,65,64,62,60,60,62,64,64,62,62]],['Twinkle Twinkle',[60,60,67,67,69,69,67,65,65,64,64,62,62,60]],['When the Saints',[60,64,65,67,60,64,65,67,60,64,65,67,64,60,64,62]],['Greensleeves',[57,60,62,64,65,64,62,59,55,57,59,60,57,57,56,57,59,56,52]]];
 function openInst(){unlock();renderInst();show('inst')}
@@ -1826,18 +1828,18 @@ const iTimbre=()=>IN.inst==='piano'?'piano':'guitar';
 function iPlay(m,src){tone(m,0,IN.inst==='piano'?1.4:1.8,iTimbre(),.3);if(IN.recOn)IN.rec.push([performance.now(),m,iTimbre()]);if(src!=='strum')iCheck(m)}
 function renderInst(){[...$('itabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.in===IN.inst));
  if(IN.inst==='piano'){const wide=innerWidth>700||IN.side,n=wide?2:1;
-  $('ibar').innerHTML=`<button class="btn2" id="ioctd" aria-label="Lower">‹</button><span class="lbl">C${IN.oct}${n>1?' to B'+(IN.oct+1):''}</span><button class="btn2" id="iocti" aria-label="Higher">›</button><button class="tog" id="ilab" aria-pressed="${IN.lab}">Labels</button>${iSideBtn()}`;
+  $('ibar').innerHTML=`<button class="btn2" id="ioctd" aria-label="Lower">‹</button><span class="lbl">C${IN.oct}${n>1?' to B'+(IN.oct+1):''}</span><button class="btn2" id="iocti" aria-label="Higher">›</button><button class="tog" id="ilab" aria-pressed="${IN.lab}">Labels</button>${iSideBtn()}${IN.side?ICH.map(c=>`<button class="btn2" data-ich="${c}" aria-pressed="${IN.pchn===c}" style="padding:0 8px">${c==='open'?'Clear':c}</button>`).join(''):''}`;
   let w='',bk='';const WH=[0,2,4,5,7,9,11],BL={0:1,1:3,3:6,4:8,5:10},nw=7*n;
-  for(let i=0;i<nw;i++){const m=12*(IN.oct+1)+Math.floor(i/7)*12+WH[i%7];w+=`<div class="wk" data-m="${m}">${IN.lab?NOTES[m%12]+(m%12===0?'<sub style="font-size:11px">'+(Math.floor(m/12)-1)+'</sub>':''):''}</div>`;
-   if(BL[i%7]!=null){const bm=m+1,left=(i+1)/nw*100;bk+=`<div class="bk" data-m="${bm}" style="left:${left}%;width:${n>1?5.6:9}%;transform:translateX(-50%)">${IN.lab?NOTES[bm%12]:''}</div>`}}
-  $('ibody').innerHTML=`<div class="pno" id="pno">${w}${bk}</div>`;$('ibar2').innerHTML=`<span class="mut">Press several keys at once for a chord. Turn your phone sideways for 2 octaves.</span>`}
+  for(let i=0;i<nw;i++){const m=12*(IN.oct+1)+Math.floor(i/7)*12+WH[i%7];w+=`<div class="wk${IN.pch.includes(m)?' hd':''}" data-m="${m}">${IN.lab?NOTES[m%12]+(m%12===0?'<sub style="font-size:11px">'+(Math.floor(m/12)-1)+'</sub>':''):''}</div>`;
+   if(BL[i%7]!=null){const bm=m+1,left=(i+1)/nw*100;bk+=`<div class="bk${IN.pch.includes(bm)?' hd':''}" data-m="${bm}" style="left:${left}%;width:${n>1?5.6:9}%;transform:translateX(-50%)">${IN.lab?NOTES[bm%12]:''}</div>`}}
+  $('ibody').innerHTML=`<div class="pno" id="pno">${w}${bk}</div>`;$('ibar2').innerHTML=`<span class="mut">Press several keys at once, or tap a chord to light up its keys. Tap the chord again to hear it.</span> ${ICH.map(c=>`<button class="btn2" data-ich="${c}" style="min-height:38px;padding:0 10px${IN.pchn===c?';background:var(--acc);color:#1b0b06':''}">${c==='open'?'Clear':c}</button>`).join('')}`}
  else{const f0=GPOS[IN.pos];
-  $('ibar').innerHTML=`<button class="btn2" id="iposd" aria-label="Lower frets">‹</button><span class="lbl">Frets ${f0+1} to ${f0+6}</span><button class="btn2" id="iposi" aria-label="Higher frets">›</button><button class="tog" id="ilab" aria-pressed="${IN.lab}">Labels</button>${iSideBtn()}${IN.side?['open','C','G','D','A','E','Am','Em','Dm'].map(c=>`<button class="btn2" data-ich="${c}" style="padding:0 8px">${c==='open'?'Clear':c}</button>`).join(''):''}`;
+  $('ibar').innerHTML=`<button class="btn2" id="iposd" aria-label="Lower frets">‹</button><span class="lbl">Frets ${f0+1} to ${f0+6}</span><button class="btn2" id="iposi" aria-label="Higher frets">›</button><button class="tog" id="ilab" aria-pressed="${IN.lab}">Labels</button>${iSideBtn()}${IN.side?ICH.map(c=>`<button class="btn2" data-ich="${c}" style="padding:0 8px">${c==='open'?'Clear':c}</button>`).join(''):''}`;
   let g='';for(let s=0;s<6;s++){for(let k=0;k<7;k++){const fret=k===0?0:f0+k;const m=GOPEN[s]+fret,held=IN.fr[s]===fret;
     g+=`<div class="cell${k===0?' nut':''}" data-m="${m}" data-s="${s}" data-f="${fret}" style="--sw:${1.5+s*.7}px"><span class="dot${IN.lab||held?'':' hide'}${held&&fret>0?' held':''}">${IN.lab||held?NOTES[m%12]:''}</span>${s===5&&k>0?`<span class="fnum">${fret}</span>`:''}</div>`}
    g+=`<div class="gss" data-ss="${s}" style="grid-row:${s+1};grid-column:8">${s===2?'STRUM':s===3?'HERE':''}</div>`}
   $('ibody').innerHTML=`<div class="gtr" id="gtr" style="grid-template-columns:1fr repeat(6,1.25fr) 64px;grid-template-rows:repeat(6,52px)">${g}</div>`;
-  $('ibar2').innerHTML=`<span class="mut">Tap a fret to play it. It stays held for strumming until you tap the open string on the left. Swipe the strum area to strum. Chord:</span> ${['open','C','G','D','A','E','Am','Em','Dm'].map(c=>`<button class="btn2" data-ich="${c}" style="min-height:38px;padding:0 10px">${c==='open'?'Clear':c}</button>`).join('')}`}
+  $('ibar2').innerHTML=`<span class="mut">Tap a fret to play it. It stays held for strumming until you tap the open string on the left. Swipe the strum area to strum. Chord:</span> ${ICH.map(c=>`<button class="btn2" data-ich="${c}" style="min-height:38px;padding:0 10px">${c==='open'?'Clear':c}</button>`).join('')}`}
  renderIMode();iMark()}
 function iEnsure(m){if(IN.inst==='piano'){const [lo,hi]=iRange();if(m<lo||m>hi){IN.oct=Math.max(2,Math.min(5,Math.floor(m/12)-1));return true}return false}
  const ok=p=>{const f0=GPOS[p];return GOPEN.some(o=>{const f=m-o;return f===0||(f>f0&&f<=f0+6)})};if(ok(IN.pos))return false;for(let p=0;p<GPOS.length;p++)if(ok(p)){IN.pos=p;return true}return false}
@@ -1862,8 +1864,10 @@ const iUp=e=>{const st=IPT.get(e.pointerId);if(st&&st.classList)st.classList.rem
 $('itabs').onclick=e=>{const b=e.target.closest('[data-in]');if(!b)return;imStop();IN.inst=b.dataset.in;IN.mode=null;renderInst()};
 $('ibar').onclick=e=>{const id=e.target.id;const cb=e.target.closest('[data-ich]');if(cb){$('ibar2').onclick({target:cb});return}
  if(id==='iside'){IN.side=!IN.side;$('inst').classList.toggle('side',IN.side);renderInst();return}
- if(id==='ioctd'&&IN.oct>2)IN.oct--;else if(id==='iocti'&&IN.oct<5)IN.oct++;else if(id==='iposd'&&IN.pos>0)IN.pos--;else if(id==='iposi'&&IN.pos<GPOS.length-1)IN.pos++;else if(id==='ilab')IN.lab=!IN.lab;else return;renderInst()};
+ if(id==='ioctd'&&IN.oct>2){IN.oct--;IN.pch=[];IN.pchn=''}else if(id==='iocti'&&IN.oct<5){IN.oct++;IN.pch=[];IN.pchn=''}else if(id==='iposd'&&IN.pos>0)IN.pos--;else if(id==='iposi'&&IN.pos<GPOS.length-1)IN.pos++;else if(id==='ilab')IN.lab=!IN.lab;else return;renderInst()};
 $('ibar2').onclick=e=>{const b=e.target.closest('[data-ich]');if(!b)return;const c=b.dataset.ich;unlock();
+ if(IN.inst==='piano'){if(c==='open'){IN.pch=[];IN.pchn=''}else{const [lo,hi]=iRange(),pcs=CHL[c].k.map(m=>m%12),root=pcs[0];let base=lo+((root-lo%12)+12)%12;if(base+7>hi&&base-12>=lo)base-=12;
+   IN.pch=CHL[c].k.map(m=>{let x=base+((m-CHL[c].k[0])%12+12)%12;if(m-CHL[c].k[0]>=12)x+=12;while(x>hi)x-=12;return x}).sort((a,b)=>a-b);IN.pchn=c;IN.pch.forEach((m,i)=>tone(m,i*.03,1.8,'piano',.24));if(IN.recOn)IN.pch.forEach(m=>IN.rec.push([performance.now(),m,'piano']))}renderInst();return}
  if(c==='open')IN.fr=[0,0,0,0,0,0];else{const f=CHL[c].f;IN.fr=[f[5],f[4],f[3],f[2],f[1],f[0]];if(Math.max(...IN.fr)>GPOS[IN.pos]+5)IN.pos=0;IN.pos=0;strumChord(c,0,2.2,.22)}renderInst()};
 addEventListener('resize',()=>{if(view==='inst')renderInst()});
 /* practice modes */
