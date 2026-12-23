@@ -322,6 +322,8 @@ body{padding-top:env(safe-area-inset-top)}
 .pno .bk{position:absolute;top:4px;height:60%;background:#14110f;border:2px solid #000;border-radius:0 0 8px 8px;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font:800 12px Nunito,sans-serif;color:#f6efe3}
 .ichs{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:8px}.ichg{display:inline-flex;gap:3px;background:var(--p1);border-radius:14px;padding:3px}.ichs button{min-height:40px;padding:0 12px;font-weight:800}.ichs .ichg button{background:var(--p2)}.ichs button[aria-pressed=true]{background:var(--acc)!important;color:#1b0b06}
 #ibar2{display:block}
+#volfab{position:fixed;z-index:9999;width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:color-mix(in srgb,var(--p1) 80%,transparent);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;touch-action:none;opacity:.85;box-shadow:0 4px 14px #0006;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#volfab:active{opacity:1}
+#volp{position:fixed;z-index:10000;width:240px;background:var(--p1);border:2px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px #000a}#volp input{width:100%;accent-color:var(--acc);height:32px}
 .pno .hd{background:var(--acc)!important;color:#1b0b06!important}
 .pno .on{background:var(--gold)!important;color:#241a00!important}.pno .tg{background:var(--good)!important}.pno .tg.bk{background:#2fa564!important}.pno .no{background:var(--bad)!important}
 .gtr{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;display:grid;border-radius:14px;overflow:hidden;background:#5a3a22}
@@ -870,7 +872,7 @@ function unlock(){
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
  if(!silent){silent=new Audio(wav(1));silent.loop=true;silent.setAttribute('playsinline','')}
  silent.play().catch(()=>{});
- if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A();master=ctx.createGain();master.gain.value=.8;const c=ctx.createDynamicsCompressor();master.connect(c);c.connect(ctx.destination)}
+ if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A();master=ctx.createGain();master.gain.value=volGain();const c=ctx.createDynamicsCompressor();master.connect(c);c.connect(ctx.destination)}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});
 }
 const hz=m=>440*2**((m-69)/12);
@@ -1230,12 +1232,26 @@ let T=null;
 if(window.claude&&claude.use){claude.use('tts').then(t=>{T=t}).catch(()=>{});claude.use('db').then(async d=>{if(!d)return;db=d;
  try{const snap=await d.doc('progress/main').get();if(snap.exists){const r=snap.data();if((r.t||0)>(P.t||0)){P=norm(JSON.parse(JSON.stringify(r)));try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(view==='home')renderHome()}}}catch(e){}}).catch(()=>{})}
 function synth(text){return new Promise(r=>{const ss=window.speechSynthesis;if(!ss)return setTimeout(r,600+text.length*55);
- const u=new SpeechSynthesisUtterance(text);u.rate=.95;const v=ss.getVoices().find(v=>/en[-_]US/.test(v.lang)&&/Samantha|Ava|Google US|Natural/.test(v.name))||ss.getVoices().find(v=>/^en/.test(v.lang));if(v)u.voice=v;
+ const u=new SpeechSynthesisUtterance(text);u.rate=.95;u.volume=Math.min(1,VOL.v*1.25);const v=ss.getVoices().find(v=>/en[-_]US/.test(v.lang)&&/Samantha|Ava|Google US|Natural/.test(v.name))||ss.getVoices().find(v=>/^en/.test(v.lang));if(v)u.voice=v;
  const done=()=>{clearTimeout(to);r()};const to=setTimeout(r,1500+text.length*90);u.onend=done;u.onerror=done;ss.speak(u)})}
 let ttsBad=false;
 async function say(text,el){if(el!==false)$('dnote').textContent=text;
  if(T&&!ttsBad){try{await T.speak(text,{rate:.95,language:'en'});return}catch(e){if(e&&e.code==='viewer_stopped')throw e;if(e&&e.code!=='rate_limited')ttsBad=true}}
  await synth(text)}
+var VOL=(()=>{try{return Object.assign({v:.64,x:null,y:null,m:false},JSON.parse(localStorage['earquest.vol']||'{}'))}catch(e){return{v:.64,x:null,y:null,m:false}}})();
+function volGain(){return VOL.m?0:.8*Math.pow(VOL.v/.64,1.6)}
+function volSet(){try{localStorage['earquest.vol']=JSON.stringify(VOL)}catch(e){}if(master)master.gain.setTargetAtTime(volGain(),ctx.currentTime,.03);const b=document.getElementById('volfab');if(b){b.innerHTML=volIcon();b.style.left=(VOL.x??(innerWidth-58))+'px';b.style.top=(VOL.y??(innerHeight*.42))+'px'}const r=document.getElementById('volr');if(r)r.value=Math.round(VOL.v*100);const t=document.getElementById('volt');if(t)t.textContent=VOL.m?'Muted':Math.round(VOL.v*100)+'%';const mu=document.getElementById('volm');if(mu)mu.textContent=VOL.m?'Unmute':'Mute'}
+function volIcon(){const w=VOL.m||VOL.v===0?'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>':(VOL.v>.05?'<path d="M16 9.5a4 4 0 010 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>':'')+(VOL.v>.5?'<path d="M18.5 7a7.5 7.5 0 010 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>':'');return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>'+w+'</svg>'}
+(function volInit(){const b=document.createElement('button');b.id='volfab';b.setAttribute('aria-label','Volume');document.body.appendChild(b);
+ const pnl=document.createElement('div');pnl.id='volp';pnl.hidden=true;pnl.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Volume</b><span id="volt" class="mut"></span></div><input type="range" id="volr" min="0" max="100" step="1" aria-label="Volume"><div style="display:flex;gap:8px;margin-top:10px"><button class="btn2" id="volm" style="flex:1"></button><button class="btn2" id="volx" style="flex:1">Done</button></div><p class="mut" style="font-size:12px;margin:8px 0 0">Drag the speaker button to move it.</p>';document.body.appendChild(pnl);
+ let d=null;b.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,bx:b.offsetLeft,by:b.offsetTop,mv:false};b.setPointerCapture(e.pointerId)});
+ b.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.mv&&Math.hypot(dx,dy)<8)return;d.mv=true;VOL.x=Math.max(4,Math.min(innerWidth-52,d.bx+dx));VOL.y=Math.max(4,Math.min(innerHeight-52,d.by+dy));b.style.left=VOL.x+'px';b.style.top=VOL.y+'px';pnl.hidden=true});
+ b.addEventListener('pointerup',e=>{if(!d)return;const mv=d.mv;d=null;if(mv){volSet();return}pnl.hidden=!pnl.hidden;if(!pnl.hidden){const r=b.getBoundingClientRect(),w=240;pnl.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';pnl.style.top=(r.top>innerHeight/2?Math.max(8,r.top-150):r.bottom+8)+'px'}});
+ pnl.addEventListener('input',e=>{if(e.target.id==='volr'){VOL.v=e.target.value/100;VOL.m=false;volSet()}});
+ pnl.addEventListener('change',e=>{if(e.target.id==='volr'&&typeof unlock==='function'){unlock();tone(69,0,.35,'piano')}});
+ pnl.addEventListener('click',e=>{if(e.target.id==='volm'){VOL.m=!VOL.m;volSet()}else if(e.target.id==='volx')pnl.hidden=true});
+ addEventListener('resize',()=>{if(VOL.x!=null)VOL.x=Math.min(VOL.x,innerWidth-52);if(VOL.y!=null)VOL.y=Math.min(VOL.y,innerHeight-52);volSet()});
+ document.addEventListener('pointerdown',e=>{if(!pnl.hidden&&!pnl.contains(e.target)&&e.target!==b&&!b.contains(e.target))pnl.hidden=true});volSet()})();
 function hush(){try{T&&T.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 
 /* ---------- drive mode ---------- */
