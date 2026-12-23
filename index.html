@@ -667,7 +667,7 @@ body{padding-top:env(safe-area-inset-top)}
       <div class="top" style="margin-bottom:16px"><button class="back" data-home>Back</button><h3>Perfect pitch</h3></div>
       <div class="ppopts">
         <div class="card"><h2>Continue my path</h2><p class="mut" id="pppath"></p><svg class="ppwheel" id="pppathwheel" viewBox="0 0 320 320" aria-hidden="true"></svg><button class="btn" id="ppcont">Continue</button></div>
-        <div class="card"><h2>Pick my notes</h2><p class="mut">Tap notes on the wheel to choose what to drill. Your path progress stays safe.</p><svg class="ppwheel" id="ppwheel" viewBox="0 0 320 320" role="group" aria-label="Choose notes"></svg><div class="dirs" id="pppre"></div><button class="btn" id="ppgo">Start</button></div>
+        <div class="card"><h2>Pick my notes</h2><p class="mut">Tap notes on the wheel to choose what to drill. Your path progress stays safe.</p><svg class="ppwheel" id="ppwheel" viewBox="0 0 320 320" role="group" aria-label="Choose notes"></svg><div class="dirs" id="pppre"></div><p class="mut" style="margin:14px 0 6px">Octaves to play in (C4 is middle C). Pick one or more. C1 and C2 are very low, so use headphones for those.</p><div class="dirs" id="ppoct"></div><button class="btn" id="ppgo">Start</button></div>
       </div>
       <p class="note" style="margin-top:12px">Every answer counts toward each note's accuracy either way. Drive mode, the Daily challenge and Note of the day use whichever you picked last.</p>
     </div>
@@ -938,7 +938,7 @@ function makeQ(type,dirs,force){
  if(type==='lq'){const all=lessonQs(),x=force?all.find(z=>z.key===force)||pick(all):pick(all),keys=['a','b','c','d'].slice(0,x.q.o.length);
   const order=keys.map((k,i)=>({k,l:x.q.o[i]})).sort(()=>rand()-.5);
   return {type,ans:'a',key:x.key,item:{n:x.q.o[0]},opts:order,prompt:x.q.q,sub:'From the lesson "'+x.les.t+'"',ansName:x.q.o[0],hint:x.q.why||'',play:()=>0,long:true}}
- const pl=pool('pp'),pc=force!=null?+force:pick(pl),oct=pick([4,5,5,6]),m=oct*12+pc,timbre=pick(['piano','guitar','organ']);
+ const pl=pool('pp'),pc=force!=null?+force:pick(pl),oct=P.ppo&&P.ppo.length?pick(P.ppo)+1:pick([4,5,5,6]),m=oct*12+pc,timbre=pick(['piano','guitar','organ']);
  const q={type:'pp',ans:String(pc),item:{n:NOTES[pc]},opts:pl.slice().sort((a,b)=>a-b).map(x=>({k:String(x),l:NOTES[x]})),prompt:'Which note is this?',sub:'No reference. Trust your memory.',
   ansName:NOTES[pc],sayQ:'Perfect pitch. Name this note.',sayA:'That was '+SAYN[pc]+'.',hint:'Hum it back to lock it in.'};
  q.play=()=>{tone(m,0,1.4,timbre);return 1700};q.first=()=>{const w=wash();setTimeout(()=>q.play(),w);return w+1700};return q}
@@ -1412,7 +1412,9 @@ function renderPP(){const path=PPORDER.slice(0,P.lv.pp),h=P.hist.pp,hc=h.reduce(
  $('pppath').textContent='Your unlocked notes: '+path.map(i=>NOTES[i]).join(', ')+'. '+(P.lv.pp<12?'Next to unlock: '+NOTES[PPORDER[P.lv.pp]]+'. Recent '+hc+'/'+h.length+' on the path (17 of 20 unlocks it).':'Every note unlocked.');
  $('pppathwheel').innerHTML=wheelSvg(path,false);$('ppwheel').innerHTML=wheelSvg(PPS.sel,true);
  $('pppre').innerHTML=[['mine','My unlocked notes'],['weak','My weakest notes'],['nat','Natural notes'],['cf','C and F♯'],['all','All 12']].map(([k,l])=>`<button class="tog" data-pp="${k}">${l}</button>`).join('');
- $('ppgo').textContent='Start with '+PPS.sel.length+' notes'}
+ const po=P.ppo&&P.ppo.length?P.ppo:[3,4,5];$('ppoct').innerHTML=[1,2,3,4,5,6,7,8].map(o=>`<button class="tog" data-ppo="${o}" aria-pressed="${po.includes(o)}">C${o}</button>`).join('');
+ $('ppgo').textContent='Start with '+PPS.sel.length+' notes'+(po.length<3||po.join()!=='3,4,5'?' in '+po.map(o=>'C'+o).join(', '):'')}
+$('ppoct').onclick=e=>{const b=e.target.closest('[data-ppo]');if(!b)return;const o=+b.dataset.ppo,po=(P.ppo&&P.ppo.length?P.ppo:[3,4,5]).slice(),i=po.indexOf(o);if(i>=0){if(po.length===1)return toast('Keep at least one octave');po.splice(i,1)}else po.push(o);P.ppo=po.sort((a,b)=>a-b);save();renderPP();unlock();tone(12*(o+1),0,.8,'piano')};
 function openPP(){PPS.sel=(P.custom.pp||PPORDER.slice(0,P.lv.pp)).slice();renderPP();show('ppstart')}
 $('ppwheel').onclick=e=>{const g=e.target.closest('[data-pc]');if(!g)return;const i=+g.dataset.pc;PPS.sel=PPS.sel.includes(i)?PPS.sel.filter(x=>x!==i):PPS.sel.concat(i);renderPP()};
 $('ppwheel').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.closest('[data-pc]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}};
