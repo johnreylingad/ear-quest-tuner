@@ -1842,7 +1842,7 @@ function renderInst(){[...$('itabs').children].forEach(b=>b.setAttribute('aria-p
     g+=`<div class="cell${k===0?' nut':''}" data-m="${m}" data-s="${s}" data-f="${fret}" style="--sw:${1.5+s*.7}px"><span class="dot${IN.lab||held?'':' hide'}${held&&fret>0?' held':''}">${IN.lab||held?NOTES[m%12]:''}</span>${s===5&&k>0?`<span class="fnum">${fret}</span>`:''}</div>`}
    g+=`<div class="gss" data-ss="${s}" style="grid-row:${s+1};grid-column:8">${s===2?'STRUM':s===3?'HERE':''}</div>`}
   $('ibody').innerHTML=`<div class="gtr" id="gtr" style="grid-template-columns:1fr repeat(6,1.25fr) 64px;grid-template-rows:repeat(6,52px)">${g}</div>`;
-  $('ibar2').innerHTML=`<span class="mut">Tap a fret to play it. It stays held for strumming until you tap the open string on the left. Swipe the strum area to strum. </span>${ichRow()}`}
+  $('ibar2').innerHTML=`<span class="mut">Tap a fret to play it. It stays held for strumming until you tap the open string on the left. Swipe the strum area to strum.</span>${ichRow(IN.gch)}`}
  renderIMode();iMark()}
 function iEnsure(m){if(IN.inst==='piano'){const [lo,hi]=iRange();if(m<lo||m>hi){IN.oct=Math.max(2,Math.min(5,Math.floor(m/12)-1));return true}return false}
  const ok=p=>{const f0=GPOS[p];return GOPEN.some(o=>{const f=m-o;return f===0||(f>f0&&f<=f0+6)})};if(ok(IN.pos))return false;for(let p=0;p<GPOS.length;p++)if(ok(p)){IN.pos=p;return true}return false}
@@ -1871,7 +1871,7 @@ $('ibar').onclick=e=>{const id=e.target.id;const cb=e.target.closest('[data-ich]
 $('ibar2').onclick=e=>{const b=e.target.closest('[data-ich]');if(!b)return;const c=b.dataset.ich;unlock();
  if(IN.inst==='piano'){if(c==='open'){IN.pch=[];IN.pchn=''}else{const [lo,hi]=iRange(),pcs=CHL[c].k.map(m=>m%12),root=pcs[0];let base=lo+((root-lo%12)+12)%12;if(base+7>hi&&base-12>=lo)base-=12;
    IN.pch=CHL[c].k.map(m=>{let x=base+((m-CHL[c].k[0])%12+12)%12;if(m-CHL[c].k[0]>=12)x+=12;while(x>hi)x-=12;return x}).sort((a,b)=>a-b);IN.pchn=c;IN.pch.forEach((m,i)=>tone(m,i*.03,1.8,'piano',.24));if(IN.recOn)IN.pch.forEach(m=>IN.rec.push([performance.now(),m,'piano']))}renderInst();return}
- if(c==='open')IN.fr=[0,0,0,0,0,0];else{const f=CHL[c].f;IN.fr=[f[5],f[4],f[3],f[2],f[1],f[0]];if(Math.max(...IN.fr)>GPOS[IN.pos]+5)IN.pos=0;IN.pos=0;strumChord(c,0,2.2,.22)}renderInst()};
+ IN.gch=c==='open'?'':c;if(c==='open')IN.fr=[0,0,0,0,0,0];else{const f=CHL[c].f;IN.fr=[f[5],f[4],f[3],f[2],f[1],f[0]];if(Math.max(...IN.fr)>GPOS[IN.pos]+5)IN.pos=0;IN.pos=0;strumChord(c,0,2.2,.22)}renderInst()};
 addEventListener('resize',()=>{if(view==='inst')renderInst()});
 /* practice modes */
 function renderIMode(){const M=IN.mode,best=(P.inst.best||{})[IN.inst]||0;let h='';
