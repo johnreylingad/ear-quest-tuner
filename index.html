@@ -1185,7 +1185,7 @@ function renderHome(){
   `<svg viewBox="0 0 20 20"><path d="M10 1c1 5 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 2 3 3 3 0-3 0-5 1-8z" fill="var(--acc)"/></svg>${P.streak} day streak`,
   `<svg viewBox="0 0 20 20"><path d="m10 1 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L10 15l-5.6 3 1.3-6.2L1 7.5l6.3-.7z" fill="var(--gold)"/></svg>${today?'Daily done: '+P.daily.score:'Daily not played yet'}`,
   `Speed best ${P.best.speed}`].map(x=>`<span class="stat">${x}</span>`).join('');
- const pc=notdPc(),heard=P.notd.day===day()?P.notd.n:0;$('notdn').textContent=NOTES[pc];
+ const pc=notdPc(),heard=P.notd.day===day()?P.notd.n:0;$('notdn').textContent=NOTES[pc];if(typeof ndHistFix==='function')ndHistFix();
  $('notdt').textContent=heard>=5?'Heard '+heard+' times today. Well done.':'Heard '+heard+' of 5 times today. Hum it back each time.';
  renderJourney();renderLessons();if(typeof renderLibrary==='function')renderLibrary();if(typeof renderMove==='function')renderMove();
  $('modes').innerHTML=MODES.map((x,i)=>`<button class="mode" data-i="${i}">${ICON[x.m==='practice'||x.m==='rhythm'?x.s:x.m]}<h3>${x.t}</h3><small>${x.d}</small>${P.custom[x.s]?'<span class="tag">Custom set on</span>':''}</button>`).join('');
@@ -1774,15 +1774,18 @@ const NDF=[
  {n:'A',hz:'440.0',f:['**A = 440 Hz** is the world\'s standard tuning pitch. Orchestras tune to an A played by the oboe.','A is your **5th string** played open, at 110 Hz.','**A minor** uses only white keys, the same notes as C major. They are relative keys.'],p:['Rondo alla Turca, Mozart (A minor)','Greensleeves (A minor, in your fingerstyle stage 12)']},
  {n:'A♯ / B♭',hz:'466.2',f:['Trumpet, clarinet and tenor sax are **B♭ instruments**: their written C sounds as B♭.','B♭ is one of the most common **jazz and blues band** keys because of those horns.','F major\'s one flat is B♭.'],p:['Piano Sonata No. 2 Funeral March, Chopin (B♭ minor)','Hammerklavier Sonata, Beethoven (B♭ major)']},
  {n:'B',hz:'493.9',f:['B is your **2nd string** played open.','In German, B♮ is called **H**. That is how Bach could spell his own name in notes: B♭ A C B♮.','B to C is a half step with **no black key** between.'],p:['Mass in B minor, Bach','Symphony No. 8 Unfinished, Schubert (B minor)']}];
-const ND={pc:0};
-function openNotd(pc){unlock();ND.pc=pc==null?notdPc():pc;renderNotd();show('notdv')}
+const ND={pc:0,past:null};
+function ndHistFix(){P.ndh=P.ndh||{};const t=day();if(P.ndh[t]==null){P.ndh[t]=notdPc();const ks=Object.keys(P.ndh).sort();while(ks.length>60)delete P.ndh[ks.shift()]}}
+function ndPast(){const out=[],pl=pool('pp');for(let k=1;k<=7&&dayNum()-k>=-1;k++){const d=new Date();d.setDate(d.getDate()-k);const key=day(d);const dn=dayNum()-k;const pc=P.ndh&&P.ndh[key]!=null?P.ndh[key]:pl[((dn%pl.length)+pl.length)%pl.length];out.push({k,key,pc,lab:k===1?'Yesterday':d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})})}return out}
+function openNotd(pc,past){unlock();ndHistFix();ND.pc=pc==null?notdPc():pc;ND.past=past||null;renderNotd();show('notdv')}
 function ndChords(pc){return ['C','D','E','G','A','Am','Dm','Em','F','A7','B7','C7','D7','E7','G7'].filter(c=>CHL[c]&&CHL[c].k.some(m=>m%12===pc))}
-function renderNotd(){const pc=ND.pc,d=NDF[pc],today=notdPc()===pc,t=day();if(P.notd.day!==t)P.notd={day:t,n:0,found:0,done:'',coll:P.notd.coll||0};
+function renderNotd(){const pc=ND.pc,d=NDF[pc],today=!ND.past&&notdPc()===pc,t=day();if(P.notd.day!==t)P.notd={day:t,n:0,found:0,done:'',coll:P.notd.coll||0};
  const heard=P.notd.n,found=P.notd.found||0,fin=P.notd.done===t;
  const marks=[];for(let j=0;j<6;j++)for(let f=0;f<=12;f++)if((STRINGS[j]+f)%12===pc)marks.push([j,f,NOTES[pc],'var(--gold)']);
  const lowM=48+pc,hiM=60+pc,wr=m=>{const L=NOTES[m%12].replace('♯','#');return L.length>1?L+Math.floor(m/12-1):L+Math.floor(m/12-1)};
  const stN=[wr(60+pc)+':h',wr(72+pc)+':h'],chs=ndChords(pc);
- $('ndbody').innerHTML=`<div class="ndhead"><div class="ndbig">${NOTES[pc]}</div><div><div class="kick" style="color:var(--gold);font-weight:800;text-transform:uppercase;font-size:14px">${today?'Today\'s note':'Browsing'}</div><h1 style="font-size:28px">${d.n}</h1><p class="mut" style="margin:4px 0">${d.hz} Hz above middle C</p><div class="snds"><button class="snd" id="ndplay">${PLAYI}Hear it (low, high)</button><button class="btn2" id="ndgt">On guitar</button></div></div></div>
+ $('ndbody').innerHTML=`<div class="ndhead"><div class="ndbig">${NOTES[pc]}</div><div><div class="kick" style="color:var(--gold);font-weight:800;text-transform:uppercase;font-size:14px">${ND.past?(ND.past==='Yesterday'?'Yesterday\'s note':'Note of '+ND.past):today?'Today\'s note':'Browsing'}</div><h1 style="font-size:28px">${d.n}</h1><p class="mut" style="margin:4px 0">${d.hz} Hz above middle C</p><div class="snds"><button class="snd" id="ndplay">${PLAYI}Hear it (low, high)</button><button class="btn2" id="ndgt">On guitar</button></div></div></div>
+ <div class="ndsec"><h2>Past notes</h2><div class="fspick" id="ndpast"><button data-ndp="t" aria-pressed="${!ND.past&&today}">Today: ${NOTES[notdPc()]}</button>${ndPast().map(x=>`<button data-ndp="${x.pc}" data-ndl="${x.lab}" aria-pressed="${ND.past===x.lab}">${x.lab}: ${NOTES[x.pc]}</button>`).join('')}</div></div>
  <div class="ndsec"><h2>Fun facts</h2><ul class="ndfacts">${d.f.map(x=>`<li>${mdHtml(x).replace(/^<p>|<\/p>$/g,'')}</li>`).join('')}</ul></div>
  <div class="ndsec"><h2>Where it is on the guitar</h2><p class="mut" style="margin:0">Every ${NOTES[pc]} up to fret 12. Tap any spot to hear it.</p><div class="fig">${neck({frets:12,marks,click:true})}</div></div>
  <div class="ndsec"><h2>On the piano</h2><div class="fig">${keysSvg({from:48,oct:2,hl:[lowM,hiM,72+pc].filter(m=>m<=72),lab:'white'})}</div></div>
@@ -1801,6 +1804,7 @@ $('ndbody').onclick=e=>{const t=e.target;unlock();const pc=ND.pc;
  if(t.id==='ndplay'){tone(48+pc,0,1.6,'piano');tone(60+pc,1.1,1.6,'piano');return}
  if(t.id==='ndgt'){const m=[40,45,50,55,59,64].map(o=>o+((pc-o%12+12)%12)).sort((a,b)=>a-b)[0];tone(m,0,2,'guitar');tone(m+12,.9,2,'guitar');return}
  if(t.id==='ndtoday'){e.preventDefault();openNotd();return}
+ const pb=t.closest('[data-ndp]');if(pb){if(pb.dataset.ndp==='t')openNotd();else openNotd(+pb.dataset.ndp,pb.dataset.ndl);scrollTo(0,0);return}
  if(t.id==='ndhum'){tone(48+pc,0,1.8,'piano');tone(60+pc,1.2,1.8,'piano');P.notd.n++;if(P.notd.n===5)addXP(10);ndCheck();save();renderNotd();renderHome();return}
  const c=t.closest('[data-ndc]');if(c){strumChord(c.dataset.ndc,0,2.2,.22);return}
  const h=t.closest('.hit');if(!h)return;const m=+h.dataset.m;
@@ -1808,7 +1812,7 @@ $('ndbody').onclick=e=>{const t=e.target;unlock();const pc=ND.pc;
     const f=$('ndfind');if(f)f.innerHTML=neck({frets:12,click:true,marks:[...ND.hit].map(k=>{const [j,fr]=k.split('.').map(Number);return [j,fr,NOTES[pc],'var(--good)']})})}}
   else{tone(m,0,.6,'guitar');toast('That is '+NOTES[m%12]+'. Keep looking for '+NOTES[pc])}return}
  tone(m,0,1.2,h.hasAttribute('data-s')?'guitar':'piano')};
-$('ndprev').onclick=()=>{ND.pc=(ND.pc+11)%12;renderNotd();scrollTo(0,0)};$('ndnext').onclick=()=>{ND.pc=(ND.pc+1)%12;renderNotd();scrollTo(0,0)};
+$('ndprev').onclick=()=>{ND.pc=(ND.pc+11)%12;ND.past=null;renderNotd();scrollTo(0,0)};$('ndnext').onclick=()=>{ND.pc=(ND.pc+1)%12;ND.past=null;renderNotd();scrollTo(0,0)};
 $('notdcard').onclick=e=>{if(e.target.closest('#notdplay'))return;openNotd()};
 $('notdcard').onkeydown=e=>{if(e.key==='Enter')openNotd()};
 
