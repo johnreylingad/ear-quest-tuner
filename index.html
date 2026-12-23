@@ -967,13 +967,17 @@ const CHL={ /* frets low E to high E, -1 = don't play; fingers 0 = open */
  'F barre':{f:[1,3,3,2,1,1],g:[1,3,4,2,1,1],k:[53,57,60],n:'F major (full barre)',bar:[1,0,5]},Bm:{f:[-1,2,4,4,3,2],g:[0,1,3,4,2,1],k:[59,62,66],n:'B minor (barre)',bar:[2,1,5]}};
 const LOWHIGH=[40,45,50,55,59,64];
 const chordNotes=c=>CHL[c].f.map((f,i)=>f<0?null:LOWHIGH[i]+f).filter(x=>x!=null);
-function chordBox(c){const d=CHL[c],x=i=>18+i*20,y=j=>22+j*24;let t='<svg viewBox="0 0 136 150" role="img" aria-label="'+d.n+' guitar shape">';
+function chordBox(c){const d=CHL[c],x=i=>18+i*20,y=j=>22+j*24;let t='<svg viewBox="0 0 136 184" role="img" aria-label="'+d.n+' guitar shape">';
  t+=`<rect x="18" y="20" width="100" height="5" fill="var(--ink)"/>`;for(let j=1;j<=5;j++)t+=`<rect x="18" y="${y(j)}" width="100" height="1.5" fill="var(--mut)"/>`;
  for(let i=0;i<6;i++)t+=`<rect x="${x(i)-.75}" y="22" width="1.5" height="120" fill="var(--mut)"/>`;
  if(d.bar){const [bf,a,b]=d.bar;t+=`<rect x="${x(a)-8}" y="${y(bf)-20.5}" width="${x(b)-x(a)+16}" height="17" rx="8.5" fill="var(--acc)"/>`}
  d.f.forEach((f,i)=>{if(f<0)t+=`<text x="${x(i)}" y="15" text-anchor="middle" font-size="14" font-weight="800" fill="var(--bad)" font-family="Nunito,sans-serif">×</text>`;else if(f===0)t+=`<circle cx="${x(i)}" cy="10" r="5" fill="none" stroke="var(--good)" stroke-width="2"/>`;
   else t+=`<circle cx="${x(i)}" cy="${y(f)-12}" r="8.5" fill="var(--acc)"/><text x="${x(i)}" y="${y(f)-7.5}" text-anchor="middle" font-size="12" font-weight="800" fill="#1b0b06" font-family="Nunito,sans-serif">${d.g[i]}</text>`});
- ['E','A','D','G','B','E'].forEach((n,i)=>t+=`<text x="${x(i)}" y="148" text-anchor="middle" font-size="10" fill="var(--mut)" font-family="Nunito,sans-serif">${n}</text>`);return t+'</svg>'}
+ const rm=c.match(/^[A-G][♯#b]?/),root=rm?(NOTES.indexOf(rm[0].replace('#','♯'))+12)%12:-1;
+ ['E','A','D','G','B','E'].forEach((n,i)=>t+=`<text x="${x(i)}" y="157" text-anchor="middle" font-size="9" fill="var(--mut)" font-family="Nunito,sans-serif">${n}</text>`);
+ t+=`<rect x="6" y="163" width="124" height="20" rx="6" fill="rgba(0,0,0,.25)"/>`;
+ d.f.forEach((f,i)=>{if(f<0){t+=`<text x="${x(i)}" y="178" text-anchor="middle" font-size="12" font-weight="800" fill="var(--bad)" font-family="Nunito,sans-serif">×</text>`;return}const pc=(LOWHIGH[i]+f)%12,nm=NOTES[pc];
+  t+=`<text x="${x(i)}" y="178" text-anchor="middle" font-size="${nm.length>1?11:13}" font-weight="800" fill="${pc===root?'var(--gold)':'var(--ink)'}" font-family="Nunito,sans-serif">${nm}</text>`});return t+'</svg>'}
 function chordPic(c,big,view){if(!CHL[c])return '';view=view||P.chordView;const g=view!=='piano',k=view!=='guitar';
  return `<div class="chpic${big?' big':''}"><figure>${g?`<div class="gbox">${chordBox(c)}</div>`:''}<figcaption>${c}</figcaption></figure>${k?`<figure><div class="pbox">${keysSvg({from:48,oct:2,hl:CHL[c].k,lab:'white'})}</div><figcaption style="font-size:14px;color:var(--mut);font-family:Nunito,sans-serif">${CHL[c].n}</figcaption></figure>`:''}</div>`}
 function strumChord(c,at,dur,vol){chordNotes(c).forEach((m,k)=>tone(m,(at||0)+k*.03,dur||2,'guitar',vol||.2))}
@@ -1629,7 +1633,7 @@ function openCheat(t){if(t)CT.tab=t;renderCheat();show('cheat')}
 function renderCheat(){$('ctabs').innerHTML=Object.entries(CTABS).map(([k,l])=>`<button data-ct="${k}" aria-pressed="${CT.tab===k}">${l}</button>`).join('');const T=CT.tab;let h='';
  if(T==='chords'){h=`<p class="mut">Tap a chord to hear it. Switch between guitar, piano or both: <span class="seg" style="display:inline-flex">${['guitar','piano','both'].map(v=>`<button class="tog" data-cv2="${v}" aria-pressed="${P.chordView===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</span></p>`+
   CGROUPS.map(([g,cs])=>`<h2>${g}</h2><div class="cgrid">${cs.map(c=>`<div class="ccard" data-cc="${c}">${chordPic(c)}</div>`).join('')}</div>`).join('')+
-  `<p class="note" style="margin-top:14px">Dots are fingers (1 index, 2 middle, 3 ring, 4 pinky). O means play open, × means skip that string. A long bar is a barre.</p>`}
+  `<p class="note" style="margin-top:14px">Dots are fingers (1 index, 2 middle, 3 ring, 4 pinky). O means play open, × means skip that string. A long bar is a barre. The row under each chord shows the note every string plays, with the chord's root note in gold.</p>`}
  else if(T==='staff')h=`<h2>Treble clef</h2>${figHtml({fig:'staff',n:['E4:h','G4:h','B4:h','D5:h','F5:h','|','F4:h','A4:h','C5:h','E5:h'],lab:true})}<p><b>Lines:</b> E G B D F, "Every Good Boy Does Fine". <b>Spaces:</b> F A C E.</p>
   <h2>Bass clef</h2>${figHtml({fig:'staff',clef:'bass',n:['G2:h','B2:h','D3:h','F3:h','A3:h','|','A2:h','C3:h','E3:h','G3:h'],lab:true})}<p><b>Lines:</b> G B D F A, "Good Boys Do Fine Always". <b>Spaces:</b> A C E G, "All Cows Eat Grass".</p>
   <h2>Middle C and ledger lines</h2>${figHtml({fig:'staff',n:['A3:q','B3:q','C4:h:C','D4:q','|','G5:q','A5:q','B5:q','C6:q'],lab:true})}
