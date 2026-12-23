@@ -33,6 +33,7 @@ a{color:var(--gold)}
 .note sup{font-size:.38em;vertical-align:top;margin-left:2px}.note sub{font-size:.3em;color:var(--mut);margin-left:2px}
 .note.ok{color:var(--good)}
 .hz{color:var(--mut);font-weight:700;min-height:1.4em}
+#needle{transition:transform .12s linear,opacity .3s}.lvl{height:6px;border-radius:3px;background:#ffffff1a;overflow:hidden;width:min(260px,80%);margin:6px auto 0}.lvl i{display:block;height:100%;width:0;background:var(--good);transition:width .1s}
 .hint{font:400 24px/1.1 "Lilita One",sans-serif;min-height:1.2em}
 .hint.ok{color:var(--good)}.hint.lo{color:var(--gold)}.hint.hi{color:var(--acc)}
 #meter{width:100%;max-width:420px;display:block}
@@ -66,7 +67,7 @@ body.embed{padding:0;min-height:0}body.embed .top{display:none}
 
   <div class="screen">
     <div class="note" id="note">–</div>
-    <div class="hz" id="hz">Tap Start and allow the microphone</div>
+    <div class="hz" id="hz">Tap Start and allow the microphone</div><div class="lvl" title="Microphone level"><i id="lvl"></i></div>
     <svg id="meter" viewBox="0 0 300 150" aria-hidden="true">
       <path d="M30 140 A120 120 0 0 1 270 140" fill="none" stroke="#2c5c61" stroke-width="18" stroke-linecap="round"/>
       <path d="M137.5 20.6 A120 120 0 0 1 162.5 20.6" fill="none" stroke="#7ee0a1" stroke-width="18"/>
@@ -110,18 +111,19 @@ const midiF=m=>A4*Math.pow(2,(m-69)/12),fMidi=f=>69+12*Math.log2(f/A4);
 function noteOf(m){const r=Math.round(m);return {r,n:NAMES[(r%12+12)%12],o:Math.floor(r/12)-1,c:(m-r)*100}}
 
 /* YIN pitch detection */
-function yin(b,sr){const N=b.length,W=Math.floor(N/2),d=new Float32Array(W);let rms=0;for(let i=0;i<N;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/N);if(rms<0.008)return null;
+let GATE=0.0015;
+function yin(b,sr){const N=b.length,W=Math.floor(N/2),d=new Float32Array(W);let rms=0;for(let i=0;i<N;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/N);if(rms<GATE)return {f:0,clar:0,rms};
  const tmin=Math.floor(sr/1100),tmax=Math.min(W-1,Math.floor(sr/60));
  for(let t=1;t<=tmax;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}d[t]=s}
  let run=0;d[0]=1;for(let t=1;t<=tmax;t++){run+=d[t];d[t]=run?d[t]*t/run:1}
  let tau=-1;for(let t=tmin;t<=tmax;t++){if(d[t]<0.12){while(t+1<=tmax&&d[t+1]<d[t])t++;tau=t;break}}
- if(tau<0)return null;const a=d[tau-1],bb=d[tau],c=d[tau+1]||bb,den=a+c-2*bb,sh=den?(a-c)/(2*den):0;
+ if(tau<0){let mn=1e9;for(let t=tmin;t<=tmax;t++)if(d[t]<mn){mn=d[t];tau=t}if(mn>0.35||tau>=tmax)return {f:0,clar:0,rms};const lim=Math.min(0.35,mn+0.08);for(let t=tmin+1;t<tau;t++){if(d[t]<lim&&d[t]<=d[t-1]&&d[t]<=d[t+1]){tau=t;break}}}const a=d[tau-1],bb=d[tau],c=d[tau+1]||bb,den=a+c-2*bb,sh=den?(a-c)/(2*den):0;
  return {f:sr/(tau+sh),clar:1-bb,rms}}
 
 async function start(){$('err').hidden=true;
  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  const src=ctx.createMediaStreamSource(stream);an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);src.connect(an);
+  const src=ctx.createMediaStreamSource(stream);an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=65;hp.Q.value=.7;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;lp.Q.value=.5;src.connect(hp);hp.connect(lp);lp.connect(an);
   running=true;$('start').textContent='Stop';$('hz').textContent='Listening…';
   try{lock=await navigator.wakeLock.request('screen')}catch(e){}
   loop()}
@@ -131,17 +133,26 @@ $('start').onclick=()=>running?stop():start();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)stop()});
 
 function setNeedle(c,show){const a=Math.max(-50,Math.min(50,c))*1.6;$('needle').setAttribute('transform',`rotate(${a} 150 140)`);$('needle').style.opacity=show?1:.3}
-let last=0;
-function loop(){if(!running)return;requestAnimationFrame(loop);an.getFloatTimeDomainData(buf);const r=yin(buf,ctx.sampleRate),now=performance.now();
- if(r&&r.clar>0.8){hist.push(r.f);if(hist.length>5)hist.shift();const f=hist.slice().sort((a,b)=>a-b)[Math.floor(hist.length/2)];last=now;show(f)}
- else if(now-last>700){hist=[];if(mode==='voice')trail.push(null);$('hint').textContent='';$('hint').className='hint';setNeedle(0,false);$('note').classList.remove('ok');inTuneSince=0;if(mode==='voice')drawTrail()}}
+let outN=0,last=0,lastRun=0,ds=null,cEma=null,cKey=null,cand=-1,candN=0,good=0;
+function loop(){if(!running)return;requestAnimationFrame(loop);const now=performance.now();if(now-lastRun<40)return;lastRun=now;
+ an.getFloatTimeDomainData(buf);let x=buf,sr=ctx.sampleRate;
+ if(sr>32000){if(!ds||ds.length!==buf.length/2)ds=new Float32Array(buf.length/2);for(let i=0;i<ds.length;i++)ds[i]=(buf[2*i]+buf[2*i+1])*.5;x=ds;sr/=2}
+ const r=yin(x,sr);$('lvl').style.width=Math.min(100,Math.sqrt(r.rms)*400)+'%';
+ if(r.f&&r.clar>0.65){let f=r.f;
+  if(hist.length){const med=hist.slice().sort((a,b)=>a-b)[hist.length>>1],q=f/med;
+   if(Math.abs(q-2)<.06)f/=2;else if(Math.abs(q-3)<.09)f/=3;else if(Math.abs(q-.5)<.03)f*=2;else if(Math.abs(q-1/3)<.02)f*=3;
+   if(Math.abs(1200*Math.log2(f/med))>80){if(++outN<3)return;hist=[];cEma=null;good=0}}outN=0;
+  hist.push(f);if(hist.length>7)hist.shift();good++;
+  if(good>=3){const fm=hist.slice().sort((a,b)=>a-b)[hist.length>>1];last=now;show(fm)}}
+ else if(now-last>900){hist=[];good=0;cEma=null;if(mode==='voice')trail.push(null);$('hint').textContent=r.rms<GATE?(mode==='voice'?'Sing a note.':'Play a string.'):'';$('hint').className='hint';setNeedle(0,false);$('note').classList.remove('ok');inTuneSince=0;if(mode==='voice')drawTrail()}}
+function smooth(key,c){if(cKey!==key||cEma==null||Math.abs(c-cEma)>40){cKey=key;cEma=c}else cEma+=(c-cEma)*.35;return cEma}
 function show(f){const m=fMidi(f);
- if(mode==='guitar'){let tgt=sel;if(auto){let best=0,bd=99;GSTR.forEach(([gm],i)=>{const dd=Math.abs(m-gm);if(dd<bd){bd=dd;best=i}});tgt=best;if(sel!==best){sel=best;renderStrings()}}
-  const gm=GSTR[tgt][0],c=(m-gm)*100,ok=Math.abs(c)<5;$('note').innerHTML=GSTR[tgt][1]+'<sub>'+GSTR[tgt][2]+'</sub>';$('note').classList.toggle('ok',ok);
+ if(mode==='guitar'){let tgt=sel;if(auto){let best=0,bd=99;GSTR.forEach(([gm],i)=>{const dd=Math.abs(m-gm);if(dd<bd){bd=dd;best=i}});if(best!==sel){if(cand===best)candN++;else{cand=best;candN=1}if(candN>=3||Math.abs(m-GSTR[sel][0])>2.5){sel=best;cand=-1;renderStrings()}}else cand=-1;tgt=sel}
+  const gm=GSTR[tgt][0],c=smooth('g'+tgt,(m-gm)*100),ok=Math.abs(c)<5;$('note').innerHTML=GSTR[tgt][1]+'<sub>'+GSTR[tgt][2]+'</sub>';$('note').classList.toggle('ok',ok);
   $('hz').textContent=f.toFixed(1)+' Hz (target '+midiF(gm).toFixed(1)+')';setNeedle(c,true);
   const h=$('hint');if(Math.abs(c)>=100){h.textContent=c<0?'Much too low. Tighten.':'Much too high. Loosen.';h.className='hint '+(c<0?'lo':'hi')}else if(ok){h.textContent='In tune!';h.className='hint ok'}else{h.textContent=c<0?'Flat. Tighten a little.':'Sharp. Loosen a little.';h.className='hint '+(c<0?'lo':'hi')}
   if(ok){if(!inTuneSince)inTuneSince=performance.now();else if(performance.now()-inTuneSince>800&&!done[tgt]){done[tgt]=1;renderStrings();if(navigator.vibrate)navigator.vibrate(60)}}else inTuneSince=0;return}
- const n=noteOf(m),ok=Math.abs(n.c)<5;$('note').innerHTML=n.n+'<sub>'+n.o+'</sub>';$('note').classList.toggle('ok',ok);$('hz').textContent=f.toFixed(1)+' Hz, '+(n.c>=0?'+':'')+n.c.toFixed(0)+' cents';setNeedle(n.c,true);
+ const n=noteOf(m);n.c=smooth('n'+n.r,n.c);const ok=Math.abs(n.c)<5;$('note').innerHTML=n.n+'<sub>'+n.o+'</sub>';$('note').classList.toggle('ok',ok);$('hz').textContent=f.toFixed(1)+' Hz, '+(n.c>=0?'+':'')+n.c.toFixed(0)+' cents';setNeedle(n.c,true);
  const h=$('hint');h.textContent=ok?'In tune':n.c<0?'A little flat':'A little sharp';h.className='hint '+(ok?'ok':n.c<0?'lo':'hi');
  if(mode==='voice'){trail.push(m);vCheck(m);drawTrail()}}
 
