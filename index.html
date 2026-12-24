@@ -324,6 +324,12 @@ body{padding-top:env(safe-area-inset-top)}
 #ibar2{display:block}
 #volfab{position:fixed;z-index:9999;width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:color-mix(in srgb,var(--p1) 80%,transparent);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;touch-action:none;opacity:.85;box-shadow:0 4px 14px #0006;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#volfab:active{opacity:1}
 #volp{position:fixed;z-index:10000;width:240px;background:var(--p1);border:2px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px #000a}#volp input{width:100%;accent-color:var(--acc);height:32px}
+#game.side>.band>.wrap{position:fixed;top:0;left:0;width:100vh;height:100vw;max-width:none;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);background:var(--bg);z-index:60;padding:6px 14px;overflow:auto;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto;column-gap:12px}
+#game.side>.band>.wrap>.top{grid-column:1/-1;margin:0}
+#game.side .stage{grid-column:1/-1;display:grid;grid-template-columns:180px 1fr;grid-template-rows:auto auto;align-items:center;padding:4px 0;gap:4px 12px}
+#game.side .stage .orb{display:none}#game.side .staffwrap{grid-row:1/3;grid-column:1;width:180px;align-self:center}#game.side .staffwrap[hidden]{display:none}
+#game.side .kbwrap{grid-column:2;grid-row:1;width:100%}#game.side .kbwrap svg{max-height:calc(100vw - 205px);margin:0 auto}#game.side .staffwrap[hidden]+.kbwrap{grid-column:1/-1}
+#game.side .prompt{grid-column:2;grid-row:2;font-size:20px;margin:0}#game.side .sub{display:none}#game.side .fb{grid-column:1/-1;margin:0;font-size:15px}#game.side .fb br,#game.side .fb .mut{display:none}#game.side #next{min-height:38px}#game.side #answers,#game.side #gdirs{display:none}#game.side>.band>.wrap>.row{grid-column:1/-1}
 .pno .hd{background:var(--acc)!important;color:#1b0b06!important}
 .pno .on{background:var(--gold)!important;color:#241a00!important}.pno .tg{background:var(--good)!important}.pno .tg.bk{background:#2fa564!important}.pno .no{background:var(--bad)!important}
 .gtr{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;display:grid;border-radius:14px;overflow:hidden;background:#5a3a22}
@@ -476,7 +482,7 @@ body{padding-top:env(safe-area-inset-top)}
         <button class="back" id="quit">Back</button>
         <h3 id="gtitle">Practice</h3>
         <span class="sp"></span>
-        <span class="combo" id="gcombo"></span>
+        <button class="btn2" id="gside" hidden style="min-height:36px;padding:0 12px">Sideways</button><span class="combo" id="gcombo"></span>
         <span class="hearts" id="ghearts"></span>
         <span class="stat" id="gscore">0</span>
       </div>
@@ -659,6 +665,15 @@ body{padding-top:env(safe-area-inset-top)}
         <div class="dirs" id="exopts"></div>
         <p class="note">Tap a letter to see every place it lives on the neck. Turn on sharps to see all 12 notes.</p>
       </div>
+    </div>
+  </section>
+</div>
+
+<div id="kbstart" class="view">
+  <section class="band">
+    <div class="wrap">
+      <div class="top" style="margin-bottom:16px"><button class="back" data-home>Back</button><h3>Keyboard</h3></div>
+      <div class="card" id="kbcard"></div>
     </div>
   </section>
 </div>
@@ -929,7 +944,12 @@ function makeQ(type,dirs,force){
  if(type==='gc'){const pl=pool('gc'),it=force?GC.find(x=>x.k===force):pick(pl);
   const q={type,ans:it.k,item:it,opts:pl.map(x=>({k:x.k,l:x.k})),prompt:'Which chord did I strum?',sub:'Real guitar chord shapes',ansName:it.k,sayQ:'Guitar chord.',sayA:'That was '+it.say+'.',hint:it.h};
   q.play=()=>{it.v.forEach((m,k)=>tone(m,k*.035,2,'guitar',.2));return 2300};return q}
- if(type==='kb'){const lv=P.lv.kb,pc=lv<3?pick(NATURAL):Math.floor(rand()*12);
+ if(type==='kb'){const K=kbCfg(),lv=P.lv.kb;
+  if(K.q==='sheet'||(K.q==='mix'&&rand()<.5)){const ms=[];for(let m=K.from;m<=K.from+12*K.oct;m++)if(lv>=3||NATURAL.includes(m%12))ms.push(m);
+   const m=pick(ms),pc=m%12,L=NOTES[pc],oc=Math.floor(m/12)-1,tok=L.replace('♯','#')+oc,clef=m<60?'bass':'treble';
+   return {type,ans:String(m),key:String(pc),kbfind:true,kbex:true,m,clef,tok,lt:K.lt,item:{n:L},opts:[],prompt:'Tap this note on the piano',sub:K.lt?'The letter is under the note. Find that key in the right octave.':(clef==='bass'?'Bass clef lines, bottom to top: G B D F A.':'Treble clef lines, bottom to top: E G B D F. Middle C sits on a little line below.'),ansName:L+oc,
+    hint:'Each line or space up is the next white key to the right. Middle C (C4) is the C just left of the middle of the piano.',play:()=>0}}
+  const pc=lv<3?pick(NATURAL):Math.floor(rand()*12);
   return {type,ans:String(pc),kbfind:true,item:{n:NOTES[pc]},opts:[],prompt:'Tap '+NOTES[pc],sub:lv===1?'Use the letters on the keys':lv===2?'No letters now. C is just left of the two black keys.':'Any '+NOTES[pc]+' counts. Sharps are the black keys.',ansName:NOTES[pc],
    hint:'C sits just left of each pair of black keys. Count up the white keys: C D E F G A B.',play:()=>0}}
  if(type==='mf'){const lv=P.lv.mf,R=MFR[lv-1],len=lv===1?2:lv===2?3:pick([3,4]);let i=Math.floor(rand()*R.length);const mel=[R[i]];
@@ -998,13 +1018,13 @@ function staffSvg(m,col){const p=(Math.floor(m/12)-1)*7+LET[m%12]-30,Y=q=>106-q*
  for(let q=10;q<=p;q+=2)t+=`<rect x="160" y="${Y(q)-1}" width="40" height="2" fill="#14110f"/>`;
  t+=`<ellipse cx="180" cy="${Y(p)}" rx="10" ry="7" transform="rotate(-20 180 ${Y(p)})" fill="${col||'#14110f'}"/>`;
  const up=p<4;t+=`<rect x="${up?188.5:170}" y="${up?Y(p)-48:Y(p)}" width="2" height="48" fill="${col||'#14110f'}"/>`;return t+'</svg>'}
-function keysSvg(o){const from=o.from||60,nw=7*(o.oct||1)+1,KW=40,BL=[1,1,0,1,1,1,0],WH=[0,2,4,5,7,9,11];let t=`<svg viewBox="0 0 ${nw*KW+4} 156" role="img" aria-label="Piano keys">`,bl='';
+function keysSvg(o){const from=o.from||60,nw=7*(o.oct||1)+1,KW=40,BL=[1,1,0,1,1,1,0],WH=[0,2,4,5,7,9,11];const KH=o.h||150;let t=`<svg viewBox="0 0 ${nw*KW+4} ${KH+6}" role="img" aria-label="Piano keys">`,bl='';
  for(let i=0;i<nw;i++){const m=from+Math.floor(i/7)*12+WH[i%7],h=(o.hl||[]).includes(m),bd=(o.bad||[]).includes(m);
-  t+=`<rect class="hit" data-m="${m}" x="${2+i*KW}" y="2" width="${KW-2}" height="150" rx="5" fill="${bd?'var(--bad)':h?'var(--gold)':'#f6efe3'}" stroke="#14110f"/>`;
-  if(o.lab)t+=`<text x="${2+i*KW+KW/2-1}" y="140" text-anchor="middle" font-size="16" font-weight="800" fill="#14110f" font-family="Nunito,sans-serif" pointer-events="none">${NOTES[m%12]}</text>`;
+  t+=`<rect class="hit" data-m="${m}" x="${2+i*KW}" y="2" width="${KW-2}" height="${KH}" rx="5" fill="${bd?'var(--bad)':h?'var(--gold)':'#f6efe3'}" stroke="#14110f"/>`;
+  if(o.lab)t+=`<text x="${2+i*KW+KW/2-1}" y="${KH-10}" text-anchor="middle" font-size="16" font-weight="800" fill="#14110f" font-family="Nunito,sans-serif" pointer-events="none">${NOTES[m%12]}</text>`;
   if(BL[i%7]&&i<nw-1){const bm=m+1,bh=(o.hl||[]).includes(bm),bb=(o.bad||[]).includes(bm),bx=2+i*KW+KW*.68;
-   bl+=`<rect class="hit" data-m="${bm}" x="${bx}" y="2" width="${KW*.62}" height="92" rx="4" fill="${bb?'var(--bad)':bh?'var(--gold)':'#14110f'}"/>`;
-   if(o.lab==='all')bl+=`<text x="${bx+KW*.31}" y="84" text-anchor="middle" font-size="11" font-weight="800" fill="${bh?'#1b0b06':'#f6efe3'}" font-family="Nunito,sans-serif" pointer-events="none">${NOTES[bm%12]}</text>`}}
+   bl+=`<rect class="hit" data-m="${bm}" x="${bx}" y="2" width="${KW*.62}" height="${Math.round(KH*.61)}" rx="4" fill="${bb?'var(--bad)':bh?'var(--gold)':'#14110f'}"/>`;
+   if(o.lab==='all')bl+=`<text x="${bx+KW*.31}" y="${Math.round(KH*.61)-8}" text-anchor="middle" font-size="11" font-weight="800" fill="${bh?'#1b0b06':'#f6efe3'}" font-family="Nunito,sans-serif" pointer-events="none">${NOTES[bm%12]}</text>`}}
  return t+bl+'</svg>'}
 function beatsHtml(rows){return `<div class="brow bhead"><span></span><span class="bseg">${[1,2,3,4].map(n=>`<i style="flex:1;background:none;color:var(--mut)">${n}</i>`).join('')}</span></div>`+rows.map(([l,segs])=>`<div class="brow"><span>${l}</span><span class="bseg">${segs.map(v=>`<i class="${v<0?'r':''}" style="flex:${Math.abs(v)}">${v<0?'rest':''}</i>`).join('')}</span></div>`).join('')}
 
@@ -1047,7 +1067,7 @@ function nextQ(){if(G.done)return;
  G.q=makeQ(type,P.dirs,force);G.ans=false;G.tap=null;G.tapm=null;
  $('gprompt').textContent=(G.mode==='daily'?'Question '+(G.n+1)+' of 15. ':'')+G.q.prompt;$('gsub').textContent=G.q.sub+(extra?'. '+extra:'');
  const q=G.q,isFb=type==='fb'||type==='mf',isSt=type==='st',isKb=type==='kb',silent=type==='fb'||isSt||type==='lq'||isKb;$('orb').hidden=silent;$('fbwrap').hidden=!isFb;$('staffwrap').hidden=!isSt;$('kbwrap').hidden=!isKb;
- if(isKb)$('kbwrap').innerHTML=keysSvg({from:60,oct:P.lv.kb>=3?2:1,lab:P.lv.kb===1?'white':null});
+ if(isKb){$('kbwrap').innerHTML=kbKeys({lab:P.lv.kb===1?'white':null});if(q.kbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w'+(q.lt?':'+NOTES[q.m%12]:'')]})}}$('gside').hidden=!isKb;
  if(q.mf)$('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:P.lv.mf>=3,click:true});
  else if(isFb)$('fbwrap').innerHTML=q.find?neck({frets:5,lab:'nat',faint:P.lv.fb===2,click:true}):neck({frets:12,marks:[[q.fret.s,q.fret.f]]});
  if(isSt)$('staffwrap').innerHTML=staffSvg(q.m);
@@ -1070,7 +1090,7 @@ function answer(k){if(!G||G.ans||G.done)return;G.ans=true;const q=G.q,ok=k===q.a
  if(q.find)$('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:P.lv.fb===2,marks:posOf(+q.ans,5).map(([j,f])=>[j,f,NOTES[+q.ans],'var(--good)']).concat(ok||G.tap==null?[]:[[G.tap[0],G.tap[1],NOTES[(STRINGS[G.tap[0]]+G.tap[1])%12],'var(--bad)']])});
  if(q.type==='st')$('staffwrap').innerHTML=staffSvg(q.m,ok?'#1f8a4c':'#d0263f');
  if(q.type==='gc')setTimeout(()=>{$('fb').insertAdjacentHTML('beforeend','<div style="margin-top:10px">'+chordPic(q.ans)+'</div>')},0);
- if(q.kbfind){const lv=P.lv.kb,from=60,oct=lv>=3?2:1,all=[];for(let m=from;m<=from+12*oct;m++)if(m%12===+q.ans)all.push(m);$('kbwrap').innerHTML=keysSvg({from,oct,lab:'all',hl:all,bad:ok||G.tapm==null?[]:[G.tapm]})}
+ if(q.kbfind){const K=kbCfg(),from=K.from,oct=K.oct,all=[];if(q.kbex)all.push(q.m);else for(let m=from;m<=from+12*oct;m++)if(m%12===+q.ans)all.push(m);$('kbwrap').innerHTML=kbKeys({lab:'all',hl:all,bad:ok||G.tapm==null?[]:[G.tapm]});G.kbrev={hl:all,bad:ok||G.tapm==null?[]:[G.tapm]};if(q.kbex)$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w:'+NOTES[q.m%12]+(Math.floor(q.m/12)-1)]})}
  if(q.mf){const sol=q.mel.map((m,k)=>{let pos=null;for(const j of q.strings){const f=m-STRINGS[j];if(f>=0&&f<=5){pos=[j,f];break}}return pos?[pos[0],pos[1],String(k+1),'var(--good)']:null}).filter(Boolean);
   $('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:true,marks:sol.concat(ok||G.tap==null?[]:[[G.tap[0],G.tap[1],'✗','var(--bad)']])});if(!ok)setTimeout(()=>q.play(),500)}
  if(ok){G.c++;G.combo++;P.maxCombo=Math.max(P.maxCombo,G.combo);const mult=Math.min(3,1+Math.floor((G.combo-1)/3)),pts=10*mult;G.score+=pts;G.xp+=pts;addXP(pts);
@@ -1089,7 +1109,7 @@ function endGame(){if(G.done)return;G.done=true;const m=G.mode;let best='';
  $('rgrid').innerHTML=[['Answered',G.n],['Correct',G.c],['Accuracy',G.n?Math.round(G.c/G.n*100)+'%':'0%'],['XP earned','+'+G.xp]].map(([a,b])=>`<div class="stat">${a} <span style="color:var(--gold)">${b}</span></div>`).join('');
  show('results')}
 $('answers').onclick=e=>{const b=e.target.closest('.ans');if(b)answer(b.dataset.k)};
-$('kbwrap').onclick=e=>{const h=e.target.closest('.hit');if(!h||!G||!G.q||!G.q.kbfind||G.ans)return;unlock();const m=+h.dataset.m;tone(m,0,1,'piano');G.tapm=m;answer(String(m%12))};
+$('kbwrap').onclick=e=>{const h=e.target.closest('.hit');if(!h||!G||!G.q||!G.q.kbfind||G.ans)return;unlock();const m=+h.dataset.m;tone(m,0,1,'piano');G.tapm=m;answer(G.q.kbex?String(m):String(m%12))};
 const posOf=(pc,N)=>{const r=[];for(let j=0;j<6;j++)for(let f=0;f<=N;f++)if((STRINGS[j]+f)%12===pc)r.push([j,f]);return r};
 $('fbwrap').onclick=e=>{const h=e.target.closest('.hit');if(!h||!G||!G.q||G.ans)return;
  if(G.q.mf){unlock();const q=G.q,m=+h.dataset.m,j=+h.dataset.s,f=+h.dataset.f;tone(m,0,.8,'guitar');
@@ -1098,7 +1118,7 @@ $('fbwrap').onclick=e=>{const h=e.target.closest('.hit');if(!h||!G||!G.q||G.ans)
  if(!G.q.find)return;unlock();const m=+h.dataset.m;tone(m,0,1.2,'guitar');G.tap=[+h.dataset.s,+h.dataset.f];answer(String(m%12))};
 $('orb').onclick=()=>{unlock();if(G&&G.q)playQ(false)};
 $('next').onclick=nextQ;
-$('quit').onclick=()=>{if(G&&G.n&&!G.done)endGame();else{if(G)G.done=true;show('home')}};
+$('quit').onclick=()=>{$('game').classList.remove('side');$('gside').textContent='Sideways';if(G&&G.n&&!G.done)endGame();else{if(G)G.done=true;show('home')}};
 $('again').onclick=()=>startGame(G.mode,G.skill);
 $('rhome').onclick=()=>show('home');
 addEventListener('keydown',e=>{if(!$('modal').hidden&&e.key==='Escape'){$('modal').hidden=true;return}
@@ -1220,7 +1240,7 @@ function renderHome(){
  $('ppunl').textContent=(P.custom.pp?'Custom set on. ':P.lv.pp<12?`Next note: ${NOTES[PPORDER[P.lv.pp]]}. Recent ${pcn}/${ph.length}. `:'')+'Green is 80%+ right, gold is learning, coral needs work. A noise sweep plays before each note so you can\'t lean on the last one.';
  renderStats();
  $('badges').innerHTML=BADGES.map(([t,d,f])=>{const on=f();return `<div class="badge${on?'':' off'}"><svg viewBox="0 0 46 46"><path d="M14 2h18l-4 14H18z" fill="var(--acc)"/><circle cx="23" cy="28" r="15" fill="${on?'var(--gold)':'var(--p1)'}"/><path d="m23 19 2.6 5.4 5.9.6-4.4 4 1.2 5.8L23 32l-5.3 2.8 1.2-5.8-4.4-4 5.9-.6z" fill="${on?'#241a00':'var(--line)'}"/></svg><b>${t}</b>${d}</div>`}).join('')}
-$('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const x=MODES[+b.dataset.i];if(x.s==='pp')return openPP();if(x.m==='rhythm')return openRhythm();startGame(x.m,x.s)};
+$('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const x=MODES[+b.dataset.i];if(x.s==='pp')return openPP();if(x.s==='kb')return openKB();if(x.m==='rhythm')return openRhythm();startGame(x.m,x.s)};
 $('toolsel').onclick=e=>{const b=e.target.closest('[data-tool]');if(!b)return;const t=b.dataset.tool;if(t==='drive')return openDrive();if(t==='explore')return openExplore();if(t==='routine')return openRoutine();if(t==='tuner')return openTuner();if(t==='cheat')return openCheat();if(t==='fing')return openFS();if(t==='inst')return openInst();if(t==='songs')return openSongs();if(t==='metro')openMetro();else openChanges()};
 $('gosettings').onclick=()=>show('settings');
 $('notdplay').onclick=e=>{e.stopPropagation();unlock();const pc=notdPc();tone(48+pc,0,1.8,'piano');tone(60+pc,1.2,1.8,'piano');const t=day();if(P.notd.day!==t)P.notd={day:t,n:0,found:0,done:'',coll:P.notd.coll||0};P.notd.n++;ndCheck();touchDay();if(P.notd.n===5){addXP(10);toast('Note of the day: 5 listens. +10 XP')}save();renderHome()};
@@ -1439,6 +1459,22 @@ function renderPP(){const path=PPORDER.slice(0,P.lv.pp),h=P.hist.pp,hc=h.reduce(
  $('ppgo').textContent='Start with '+PPS.sel.length+' notes'+(po.length<3||po.join()!=='3,4,5'?' in '+po.map(o=>'C'+o).join(', '):'')+(pt.length<3?' on '+pt.join(' and '):'')}
 $('ppins').onclick=e=>{const b=e.target.closest('[data-ppt]');if(!b)return;const k=b.dataset.ppt,pt=(P.ppt&&P.ppt.length?P.ppt:['piano','guitar','organ']).slice(),i=pt.indexOf(k);if(i>=0){if(pt.length===1)return toast('Keep at least one sound');pt.splice(i,1)}else pt.push(k);P.ppt=['piano','guitar','organ'].filter(x=>pt.includes(x));save();renderPP();unlock();tone(60,0,.8,k)};
 $('ppoct').onclick=e=>{const b=e.target.closest('[data-ppo]');if(!b)return;const o=+b.dataset.ppo,po=(P.ppo&&P.ppo.length?P.ppo:[3,4,5]).slice(),i=po.indexOf(o);if(i>=0){if(po.length===1)return toast('Keep at least one octave');po.splice(i,1)}else po.push(o);P.ppo=po.sort((a,b)=>a-b);save();renderPP();unlock();tone(12*(o+1),0,.8,'piano')};
+function kbCfg(){const o=P.kbo||{},lv=P.lv.kb,oct=o.oct||(lv>=3?2:1);return {q:o.q||'names',lt:o.lt!==false,oct,from:oct===1?60:oct===2?(lv>=3?48:60):48}}
+function kbKeys(x){const K=kbCfg(),nw=7*K.oct+1;let h=150;if($('game').classList.contains('side')){const st=G&&G.q&&G.q.kbex,aw=innerHeight-40-(st?192:0),ah=innerWidth-205;h=Math.max(100,Math.min(420,Math.round(ah*(nw*40+4)/aw)))}return keysSvg(Object.assign({from:K.from,oct:K.oct,h},x))}
+function renderKB(){const o=P.kbo||{},K=kbCfg(),h=P.hist.kb||[],hc=h.reduce((a,b)=>a+b,0),seg=(id,arr,cur)=>`<div class="dirs" style="margin:6px 0 14px">${arr.map(([v,l])=>`<button class="tog" data-kb="${id}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+ const rng=K.from===60?(K.oct===1?'C4 to C5':'C4 to C6'):K.oct===2?'C3 to C5':'C3 to C6';
+ $('kbcard').innerHTML=`<h2>Find notes on a piano</h2><p class="mut">Level ${P.lv.kb} of 3: ${LVN.kb[P.lv.kb-1]}. ${P.lv.kb<3?'Recent '+hc+'/'+h.length+' (17 of 20 unlocks the next level).':''}</p>
+ <p style="margin:14px 0 0;font-weight:800">Ask me with</p>${seg('q',[['names','Note names'],['sheet','Sheet music'],['mix','Mixed']],K.q)}
+ ${K.q==='names'?'':`<p style="margin:0;font-weight:800">On the sheet music</p>${seg('lt',[['1','With letters'],['0','Without letters']],K.lt?1:0)}`}
+ <p style="margin:0;font-weight:800">Keyboard size</p>${seg('oct',[['','Auto'],['1','1 octave'],['2','2 octaves'],['3','3 octaves']],o.oct||'')}
+ <p class="mut" style="margin:-6px 0 14px">Range now: ${rng}. ${K.from<60?'Notes below middle C use the bass clef.':''} Tap Sideways during the game for bigger keys.</p>
+ <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="kbgo">Start</button><button class="btn2" id="kbreset">Reset Keyboard progress</button></div>`}
+function openKB(){renderKB();show('kbstart')}
+$('kbcard').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='kbgo')return startGame('practice','kb');
+ if(b.id==='kbreset')return ask('Reset Keyboard progress?','This puts the Keyboard game back to level 1 and clears its recent answers. Your XP and other skills stay.',()=>{P.lv.kb=1;P.hist.kb=[];for(const k of Object.keys(P.stats))if(k.startsWith('kb:'))delete P.stats[k];save();renderKB();toast('Keyboard progress reset')});
+ if(b.dataset.kb){const o=P.kbo=Object.assign({},P.kbo),v=b.dataset.v;if(b.dataset.kb==='q')o.q=v;else if(b.dataset.kb==='lt')o.lt=v==='1';else o.oct=v?+v:null;save();renderKB()}};
+$('gside').onclick=()=>{const g=$('game');g.classList.toggle('side');$('gside').textContent=g.classList.contains('side')?'Exit sideways':'Sideways';if(G&&G.q&&G.q.kbfind)$('kbwrap').innerHTML=G.ans&&G.kbrev?kbKeys(Object.assign({lab:'all'},G.kbrev)):kbKeys({lab:P.lv.kb===1?'white':null})};
 function openPP(){PPS.sel=(P.custom.pp||PPORDER.slice(0,P.lv.pp)).slice();renderPP();show('ppstart')}
 $('ppwheel').onclick=e=>{const g=e.target.closest('[data-pc]');if(!g)return;const i=+g.dataset.pc;PPS.sel=PPS.sel.includes(i)?PPS.sel.filter(x=>x!==i):PPS.sel.concat(i);renderPP()};
 $('ppwheel').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.closest('[data-pc]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}};
