@@ -31,6 +31,15 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .mut{color:var(--mut)}
 .view{display:none}.view.on{display:block}
 .alt{background:var(--p1)}
+.apphd{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(5vw,16px) 8px;background:var(--bg);border-bottom:1px solid var(--p2)}
+.apptitle{font:400 22px "Lilita One",sans-serif;flex:1}.hdset{background:var(--p2);color:var(--ink);border:0;font-weight:800;padding:8px 14px;border-radius:12px;min-height:44px;font-size:15px}
+.tabbar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);z-index:30;display:flex;gap:4px;background:color-mix(in srgb,var(--p1) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:2px solid var(--line);border-radius:22px;padding:6px;box-shadow:0 10px 30px #000a;max-width:560px;margin:0 auto}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;border:0;border-radius:16px;background:none;color:var(--mut);font:800 12px Nunito,sans-serif;padding:4px 0}
+.tabbar svg{width:24px;height:24px}.tabbar button[aria-current=page]{background:var(--acc);color:#1b0b06}
+.subtabs{display:flex;gap:6px;background:var(--p1);padding:5px;border-radius:16px;margin-bottom:14px}.subtabs button{flex:1;min-height:44px;border:0;border-radius:12px;background:none;color:var(--mut);font:800 15px Nunito,sans-serif}.subtabs button[aria-pressed=true]{background:var(--p2);color:var(--ink)}
+.tabguard{position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 26px);z-index:29}
+#home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
+@media (min-width:820px){.tabbar{position:static;box-shadow:none;border:0;background:none;padding:0;max-width:none;margin:0;flex:none;-webkit-backdrop-filter:none;backdrop-filter:none}.tabbar button{flex-direction:row;min-height:44px;padding:0 14px;font-size:15px;gap:6px}.tabbar svg{width:20px;height:20px}.tabguard{display:none}#home{padding-bottom:0}.apptitle{flex:none;margin-right:12px}.hdset{margin-left:auto}}
 .nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--p2)}
 .nav a,.nav button{flex:none;background:var(--p1);color:var(--ink);text-decoration:none;font-weight:800;padding:8px 12px;border-radius:12px;font-size:15px;min-height:44px;display:flex;align-items:center}
 .nav button{margin-left:auto;background:var(--p2)}
@@ -242,7 +251,7 @@ textarea{width:100%;min-height:90px;background:var(--bg);color:var(--ink);border
 .strs button{background:var(--p2);min-height:90px;display:grid;place-items:center;font:400 30px/1 "Lilita One",sans-serif}
 .strs button small{font:700 12px/1.2 Nunito,sans-serif;color:var(--mut)}
 .strs button[aria-pressed=true]{background:var(--gold);color:#241a00}.strs button[aria-pressed=true] small{color:#241a00}
-@media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.hero .chips{justify-content:center}.rung{grid-template-columns:7.2em minmax(0,1fr) 3em}.phases{font-size:13px}}
+@media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.hero .pick{width:96px}.hero .pick .lv b{font-size:38px}.hero .pick .lv span{font-size:11px}.hero h1{display:none}.hero .ctas{margin-top:12px;gap:10px}.hero .drivecta{padding:12px 16px}.hero .drivecta b{font-size:22px}.hero .drivecta svg{width:40px;height:40px}.hero .chips{justify-content:center}.rung{grid-template-columns:7.2em minmax(0,1fr) 3em}.phases{font-size:13px}}
 
 /* ---- library ---- */
 .bparts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
@@ -359,9 +368,9 @@ body{padding-top:env(safe-area-inset-top)}
 <body>
 
 <div id="home" class="view on">
-  <nav class="nav"><a href="#journey">Journey</a><a href="#lessons">Lessons</a><a href="#library">Library</a><a href="#play">Play</a><a href="#tools">Tools</a><a href="#skills">Skills</a><a href="#stats">Stats</a><button id="gosettings">Settings</button></nav>
+  <header class="apphd"><b class="apptitle" id="tabtitle">Ear Quest</b><nav class="tabbar" id="tabbar" aria-label="Pages"><button data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="currentColor"/></svg><span>Home</span></button><button data-tab="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 2 3 3 0 0 1 3-2h6v14h-6a2 2 0 0 0-3 1 2 2 0 0 0-3-1H3z" fill="currentColor"/></svg><span>Learn</span></button><button data-tab="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c5 0 8 2.2 8 5.8 0 4.4-5 9.2-8 12.2-3-3-8-7.8-8-12.2C4 5.2 7 3 12 3z" fill="currentColor"/></svg><span>Play</span></button><button data-tab="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v8a3 3 0 1 1-2 0V3zM17 3v3h2v2h-2v5.2a3 3 0 1 1-2 0V3z" fill="currentColor"/></svg><span>Tools</span></button><button data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12h3v8zM10.5 20V6h3v14zM17 20V9h3v11z" fill="currentColor"/></svg><span>Progress</span></button></nav><button id="gosettings" class="hdset">Settings</button></header><div class="tabguard" aria-hidden="true"></div>
   <div class="movebar" id="movebar" hidden></div>
-  <section class="band">
+  <section class="band" data-pg="home">
     <div class="wrap hero">
       <div class="pick" aria-hidden="true">
         <svg viewBox="0 0 200 210"><path d="M100 8C162 8 192 36 192 78c0 54-62 112-92 124C70 190 8 132 8 78 8 36 38 8 100 8Z" fill="var(--gold)"/><path d="M100 8C162 8 192 36 192 78c0 10-2 20-6 30C160 60 120 40 40 34 58 16 78 8 100 8Z" fill="#fff" opacity=".18"/></svg>
@@ -380,13 +389,15 @@ body{padding-top:env(safe-area-inset-top)}
           </button>
           <div class="notd" id="notdcard" role="button" tabindex="0" style="cursor:pointer"><span class="nb" id="notdn">C</span><span><strong>Note of the day</strong><br><span class="mut" id="notdt">Play it a few times today.</span><br><span style="color:var(--gold);font-weight:800;font-size:14px">Tap to explore →</span></span><button id="notdplay">Play</button></div>
           <button class="drivecta" id="goroutine" style="background:var(--good);color:#0b2a17"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="28" r="20" fill="none" stroke="#0b2a17" stroke-width="5"/><path d="M26 28V16" stroke="#0b2a17" stroke-width="5" stroke-linecap="round"/><rect x="20" y="2" width="12" height="6" rx="2" fill="#0b2a17"/></svg><span><b>Start today's practice</b>A guided 20 to 28 minute routine with spoken cues.</span></button>
+          <button class="drivecta" id="godaily" style="background:var(--gold);color:#241a00"><svg viewBox="0 0 52 52" aria-hidden="true"><path d="M26 4l6.5 13.5L47 19.6 36.5 30l2.5 14.6L26 37.7 13 44.6 15.5 30 5 19.6l14.5-2.1z" fill="#241a00"/></svg><span><b>Daily challenge</b><span id="godailyt">15 questions, 3 hearts. Same set all day.</span></span></button>
           <button class="lescta" id="golesson"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M4 8h14a6 6 0 0 1 4 2 6 6 0 0 1 4-2h14v28H26a4 4 0 0 0-4 3 4 4 0 0 0-4-3H4z" fill="#241a00"/><path d="M22 10v28" stroke="var(--gold)" stroke-width="2"/></svg><span><b id="lesctat">Today's lesson</b><span id="lesctas">5 minutes</span></span></button>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="band alt" id="journey">
+  <section class="band" data-pg="learn" id="learntop"><div class="wrap"><div class="subtabs" id="learnsub"></div><div class="ctas" id="learnctas"></div></div></section>
+  <section class="band alt" id="journey" data-pg="learn" data-sub="journey">
     <div class="wrap">
       <h2>Your 36-week journey</h2>
       <div class="jhead"><span class="big" id="jweek">Week 1</span><span id="jphase" class="mut"></span></div>
@@ -400,7 +411,7 @@ body{padding-top:env(safe-area-inset-top)}
     </div>
   </section>
 
-  <section class="band" id="lessons">
+  <section class="band" id="lessons" data-pg="learn" data-sub="lessons">
     <div class="wrap">
       <h2>Lessons</h2>
       <p class="mut" style="margin-bottom:16px">One short lesson each weekday, made for total beginners. Weekends are for the review quiz. Lessons open in order, and you can go at your own pace.</p>
@@ -409,7 +420,7 @@ body{padding-top:env(safe-area-inset-top)}
     </div>
   </section>
 
-  <section class="band alt" id="library">
+  <section class="band alt" id="library" data-pg="learn" data-sub="library">
     <div class="wrap">
       <h2>Library</h2>
       <p class="mut" style="margin-bottom:16px">Chapters to read at your own pace. The first three parts follow your 36-week plan; the rest are topics you can open any time.</p>
@@ -418,21 +429,23 @@ body{padding-top:env(safe-area-inset-top)}
     </div>
   </section>
 
-  <section class="band" id="play">
+  <section class="band" id="play" data-pg="play">
     <div class="wrap">
       <h2>Play</h2>
+      <div class="ctas" id="playctas" style="margin-bottom:16px"></div>
       <div class="modes" id="modes"></div>
     </div>
   </section>
 
-  <section class="band alt" id="tools">
+  <section class="band alt" id="tools" data-pg="tools">
     <div class="wrap">
       <h2>Tools</h2>
       <div class="modes" id="toolsel"></div>
     </div>
   </section>
 
-  <section class="band" id="skills">
+  <section class="band" data-pg="progress"><div class="wrap"><div class="subtabs" id="progsub"></div></div></section>
+  <section class="band" id="skills" data-pg="progress" data-sub="skills">
     <div class="wrap skills">
       <div>
         <h2>Interval ladder</h2>
@@ -452,7 +465,7 @@ body{padding-top:env(safe-area-inset-top)}
     </div>
   </section>
 
-  <section class="band alt" id="stats">
+  <section class="band alt" id="stats" data-pg="progress" data-sub="stats">
     <div class="wrap skills">
       <div>
         <h2>This week</h2>
@@ -467,7 +480,7 @@ body{padding-top:env(safe-area-inset-top)}
     </div>
   </section>
 
-  <section class="band alt">
+  <section class="band alt" data-pg="progress" data-sub="badges">
     <div class="wrap">
       <h2>Badges</h2>
       <div class="badges" id="badges"></div>
@@ -1243,6 +1256,14 @@ function renderHome(){
 $('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const x=MODES[+b.dataset.i];if(x.s==='pp')return openPP();if(x.s==='kb')return openKB();if(x.m==='rhythm')return openRhythm();startGame(x.m,x.s)};
 $('toolsel').onclick=e=>{const b=e.target.closest('[data-tool]');if(!b)return;const t=b.dataset.tool;if(t==='drive')return openDrive();if(t==='explore')return openExplore();if(t==='routine')return openRoutine();if(t==='tuner')return openTuner();if(t==='cheat')return openCheat();if(t==='fing')return openFS();if(t==='inst')return openInst();if(t==='songs')return openSongs();if(t==='metro')openMetro();else openChanges()};
 $('gosettings').onclick=()=>show('settings');
+var TAB='home',SUBT={learn:'journey',progress:'skills'};const SUBS={learn:[['journey','Journey'],['lessons','Lessons'],['library','Library']],progress:[['skills','Skills'],['stats','Stats'],['badges','Badges']]};const TABT={home:'Ear Quest',learn:'Learn',play:'Play',tools:'Tools',progress:'Progress'};
+function tab(t,keep){if(!TABT[t])t='home';TAB=t;if(keep&&typeof keep==='string')SUBT[t]=keep;document.querySelectorAll('#home [data-pg]').forEach(e=>e.hidden=e.dataset.pg!==t||(e.dataset.sub&&e.dataset.sub!==SUBT[t]));for(const k in SUBS){const el=$(k==='learn'?'learnsub':'progsub');el.innerHTML=SUBS[k].map(([v,l])=>`<button data-sub="${v}" aria-pressed="${SUBT[k]===v}">${l}</button>`).join('')}$('learnctas').hidden=SUBT.learn!=='journey';document.querySelectorAll('#tabbar [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));$('tabtitle').textContent=TABT[t];if(!keep)scrollTo(0,0);if(!location.hash.startsWith('#import='))try{history.replaceState(null,'',location.pathname+location.search+(t==='home'?'':'#'+t))}catch(e){}}
+document.querySelectorAll('.subtabs').forEach(el=>el.onclick=e=>{const b=e.target.closest('[data-sub]');if(!b)return;tab(TAB,b.dataset.sub)});
+$('tabbar').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(view!=='home')show('home');tab(b.dataset.tab)};
+$('godaily').onclick=()=>startGame('daily','mix');
+$('playctas').appendChild($('godrive'));$('learnctas').appendChild($('golesson'));
+{const h=location.hash.slice(1);if(['journey','lessons','library'].includes(h))tab('learn',h);else if(['skills','stats','badges'].includes(h))tab('progress',h);else tab(h)}
+{const c=$('goroutine').parentNode;c.prepend($('godaily'));c.prepend($('goroutine'))}
 $('notdplay').onclick=e=>{e.stopPropagation();unlock();const pc=notdPc();tone(48+pc,0,1.8,'piano');tone(60+pc,1.2,1.8,'piano');const t=day();if(P.notd.day!==t)P.notd={day:t,n:0,found:0,done:'',coll:P.notd.coll||0};P.notd.n++;ndCheck();touchDay();if(P.notd.n===5){addXP(10);toast('Note of the day: 5 listens. +10 XP')}save();renderHome()};
 
 /* ---------- stats ---------- */
@@ -1266,7 +1287,7 @@ async function say(text,el){if(el!==false)$('dnote').textContent=text;
  await synth(text)}
 var VOL=(()=>{try{return Object.assign({v:.64,x:null,y:null,m:false},JSON.parse(localStorage['earquest.vol']||'{}'))}catch(e){return{v:.64,x:null,y:null,m:false}}})();
 function volGain(){return VOL.m?0:.8*Math.pow(VOL.v/.64,1.6)}
-function volSet(){try{localStorage['earquest.vol']=JSON.stringify(VOL)}catch(e){}if(master)master.gain.setTargetAtTime(volGain(),ctx.currentTime,.03);const b=document.getElementById('volfab');if(b){b.innerHTML=volIcon();b.style.left=(VOL.x??(innerWidth-58))+'px';b.style.top=(VOL.y??(innerHeight*.42))+'px'}const r=document.getElementById('volr');if(r)r.value=Math.round(VOL.v*100);const t=document.getElementById('volt');if(t)t.textContent=VOL.m?'Muted':Math.round(VOL.v*100)+'%';const mu=document.getElementById('volm');if(mu)mu.textContent=VOL.m?'Unmute':'Mute'}
+function volSet(){try{localStorage['earquest.vol']=JSON.stringify(VOL)}catch(e){}if(master)master.gain.setTargetAtTime(volGain(),ctx.currentTime,.03);const b=document.getElementById('volfab');if(b){b.innerHTML=volIcon();b.style.left=(VOL.x??(innerWidth-58))+'px';b.style.top=Math.min(VOL.y??(innerHeight*.42),innerHeight-(innerWidth<820?150:60))+'px'}const r=document.getElementById('volr');if(r)r.value=Math.round(VOL.v*100);const t=document.getElementById('volt');if(t)t.textContent=VOL.m?'Muted':Math.round(VOL.v*100)+'%';const mu=document.getElementById('volm');if(mu)mu.textContent=VOL.m?'Unmute':'Mute'}
 function volIcon(){const w=VOL.m||VOL.v===0?'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>':(VOL.v>.05?'<path d="M16 9.5a4 4 0 010 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>':'')+(VOL.v>.5?'<path d="M18.5 7a7.5 7.5 0 010 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>':'');return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>'+w+'</svg>'}
 (function volInit(){const b=document.createElement('button');b.id='volfab';b.setAttribute('aria-label','Volume');document.body.appendChild(b);
  const pnl=document.createElement('div');pnl.id='volp';pnl.hidden=true;pnl.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Volume</b><span id="volt" class="mut"></span></div><input type="range" id="volr" min="0" max="100" step="1" aria-label="Volume"><div style="display:flex;gap:8px;margin-top:10px"><button class="btn2" id="volm" style="flex:1"></button><button class="btn2" id="volx" style="flex:1">Done</button></div><p class="mut" style="font-size:12px;margin:8px 0 0">Drag the speaker button to move it.</p>';document.body.appendChild(pnl);
@@ -1389,7 +1410,7 @@ function renderLessons(){const nx=nextLesson(),done=lessonsDone(),doneToday=LESS
   return `<button class="lbtn${d?' done':''}${l===nx?' next':''}${open?'':' lock'}" data-les="${i}"${open?'':' aria-disabled="true"'}><span class="ck">${d?'✓':LESSONS.filter(z=>z.w===w).indexOf(l)+1}</span><span>${l.t}${d?` <span class="mut">${d.s}/3</span>`:''}</span></button>`}).join('')}</div>`).join('');
  const nq=lessonQs().length;$('review').disabled=!nq;$('review').style.opacity=nq?1:.5;$('reviewt').textContent=nq?nq+' questions from '+done+' lessons, mixed up.':'Unlocks after your first lesson.'}
 $('lweeks').onclick=e=>{const b=e.target.closest('[data-les]');if(!b)return;const l=LESSONS[+b.dataset.les];if(!P.lessons[l.id]&&l!==nextLesson())return toast('Finish the earlier lessons first');openLesson(l)};
-$('golesson').onclick=()=>{const l=nextLesson();if(l)openLesson(l);else location.hash='lessons'};
+$('golesson').onclick=()=>{const l=nextLesson();if(l)openLesson(l);else tab('learn','lessons')};
 $('review').onclick=()=>{if(lessonQs().length)startGame('practice','lq')};
 let LS=null;
 function openLesson(l){LS={l,i:0,phase:'cards',qi:0,right:0,qs:l.qs.map(q=>({q,order:q.o.map((t,k)=>({t,k})).sort(()=>Math.random()-.5)}))};show('lesson');renderLesson()}
@@ -1663,7 +1684,7 @@ function renderLibrary(){const now=Math.max(1,weekNow()),cur=chFor(now);
 $('bparts').onclick=e=>{const b=e.target.closest('[data-ch]');if(b)openChapter(ALLCH[+b.dataset.ch])};
 $('gochap').onclick=()=>openChapter(chFor(Math.max(1,weekNow())));
 $('gocheat').onclick=()=>openCheat();
-$('chback').onclick=()=>{show('home');setTimeout(()=>$('library').scrollIntoView(),0)};
+$('chback').onclick=()=>{show('home');tab('learn','library')};
 $('ctback').onclick=$('chback').onclick;
 let BK=null;
 function openChapter(c){if(!c)return;BK={c,ans:{},order:c.qs.map(q=>q.o.map((t,k)=>({t,k})).sort(()=>Math.random()-.5))};renderChapter();show('chapter')}
