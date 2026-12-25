@@ -974,12 +974,13 @@ function makeQ(type,dirs,force){
   const q={type,ans:it.k,item:it,opts:pl.map(x=>({k:x.k,l:x.k})),prompt:'Which chord did I strum?',sub:'Real guitar chord shapes',ansName:it.k,sayQ:'Guitar chord.',sayA:'That was '+it.say+'.',hint:it.h};
   q.play=()=>{it.v.forEach((m,k)=>tone(m,k*.035,2,'guitar',.2));return 2300};return q}
  if(type==='kb'){const K=kbCfg(),lv=P.lv.kb;
-  if(K.q==='sheet'||(K.q==='mix'&&rand()<.5)){const ms=[];for(let m=K.from;m<=K.from+12*K.oct;m++)if(lv>=3||NATURAL.includes(m%12))ms.push(m);
-   const m=pick(ms),pc=m%12,L=NOTES[pc],oc=Math.floor(m/12)-1,tok=L.replace('♯','#')+oc,clef=K.clef==='both'?(m<60?'bass':'treble'):K.clef;
-   return {type,ans:String(m),key:String(pc),kbfind:true,kbex:true,m,clef,tok,lt:K.lt,item:{n:L},opts:[],prompt:'Tap this note on the piano',sub:K.lt?'The letter is under the note. Find that key in the right octave.':(clef==='bass'?'Bass clef lines, bottom to top: G B D F A.':'Treble clef lines, bottom to top: E G B D F. Middle C sits on a little line below.'),ansName:L+oc,
+  const FL={1:['D','b'],3:['E','b'],6:['G','b'],8:['A','b'],10:['B','b']},spell=pc=>{if(NATURAL.includes(pc))return [NOTES[pc],NOTES[pc]];if(rand()<.5){const [l]=FL[pc];return [l+'♭',l+'b']}return [NOTES[pc],NOTES[pc].replace('♯','#')]};
+  if(K.q==='sheet'||(K.q==='mix'&&rand()<.5)){const ms=[];for(let m=K.from;m<=K.from+12*K.oct;m++)if(K.acc||NATURAL.includes(m%12))ms.push(m);
+   const m=pick(ms),pc=m%12,[L,LT]=spell(pc),oc=Math.floor(m/12)-1,tok=LT+oc,clef=K.clef==='both'?(m<60?'bass':'treble'):K.clef;
+   return {type,ans:String(m),key:String(pc),kbfind:true,kbex:true,m,clef,tok,sp:L,lt:K.lt,item:{n:L},opts:[],prompt:'Tap this note on the piano',sub:K.lt?'The letter is under the note. Find that key in the right octave.':(clef==='bass'?'Bass clef lines, bottom to top: G B D F A.':'Treble clef lines, bottom to top: E G B D F. Middle C sits on a little line below.'),ansName:L+oc,
     hint:'Each line or space up is the next white key to the right. Middle C (C4) is the C just left of the middle of the piano.',play:()=>0}}
-  const pc=lv<3?pick(NATURAL):Math.floor(rand()*12);
-  return {type,ans:String(pc),kbfind:true,item:{n:NOTES[pc]},opts:[],prompt:'Tap '+NOTES[pc],sub:lv===1?'Use the letters on the keys':lv===2?'No letters now. C is just left of the two black keys.':'Any '+NOTES[pc]+' counts. Sharps are the black keys.',ansName:NOTES[pc],
+  const pc=K.acc?Math.floor(rand()*12):pick(NATURAL),[L]=spell(pc);
+  return {type,ans:String(pc),kbfind:true,item:{n:L},opts:[],prompt:'Tap '+L,sub:lv===1?'Use the letters on the keys'+(K.acc?'. Sharps and flats are the black keys.':''):lv===2?'No letters now. C is just left of the two black keys.':'Any '+L+' counts. '+(L.includes('♭')?'A flat is the black key just left of its letter.':'A sharp is the black key just right of its letter.'),ansName:L+(L!==NOTES[pc]?' (same key as '+NOTES[pc]+')':''),
    hint:'C sits just left of each pair of black keys. Count up the white keys: C D E F G A B.',play:()=>0}}
  if(type==='mf'){const lv=P.lv.mf,R=MFR[lv-1],len=lv===1?2:lv===2?3:pick([3,4]);let i=Math.floor(rand()*R.length);const mel=[R[i]];
   while(mel.length<len){let j;do{j=i+pick([-2,-1,1,2])}while(j<0||j>=R.length||j===i);i=j;mel.push(R[i])}
@@ -1096,7 +1097,7 @@ function nextQ(){if(G.done)return;
  G.q=makeQ(type,P.dirs,force);G.ans=false;G.tap=null;G.tapm=null;
  $('gprompt').textContent=(G.mode==='daily'?'Question '+(G.n+1)+' of 15. ':'')+G.q.prompt;$('gsub').textContent=G.q.sub+(extra?'. '+extra:'');
  const q=G.q,isFb=type==='fb'||type==='mf',isSt=type==='st',isKb=type==='kb',silent=type==='fb'||isSt||type==='lq'||isKb;$('orb').hidden=silent;$('fbwrap').hidden=!isFb;$('staffwrap').hidden=!isSt;$('kbwrap').hidden=!isKb;
- if(isKb){$('kbwrap').innerHTML=kbKeys({lab:P.lv.kb===1?'white':null});if(q.kbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w'+(q.lt?':'+NOTES[q.m%12]:'')]})}}$('gside').hidden=!isKb;
+ if(isKb){$('kbwrap').innerHTML=kbKeys({lab:P.lv.kb===1?'white':null});if(q.kbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w'+(q.lt?':'+q.sp:'')]})}}$('gside').hidden=!isKb;
  if(q.mf)$('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:P.lv.mf>=3,click:true});
  else if(isFb)$('fbwrap').innerHTML=q.find?neck({frets:5,lab:'nat',faint:P.lv.fb===2,click:true}):neck({frets:12,marks:[[q.fret.s,q.fret.f]]});
  if(isSt)$('staffwrap').innerHTML=staffSvg(q.m);
@@ -1119,7 +1120,7 @@ function answer(k){if(!G||G.ans||G.done)return;G.ans=true;const q=G.q,ok=k===q.a
  if(q.find)$('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:P.lv.fb===2,marks:posOf(+q.ans,5).map(([j,f])=>[j,f,NOTES[+q.ans],'var(--good)']).concat(ok||G.tap==null?[]:[[G.tap[0],G.tap[1],NOTES[(STRINGS[G.tap[0]]+G.tap[1])%12],'var(--bad)']])});
  if(q.type==='st')$('staffwrap').innerHTML=staffSvg(q.m,ok?'#1f8a4c':'#d0263f');
  if(q.type==='gc')setTimeout(()=>{$('fb').insertAdjacentHTML('beforeend','<div style="margin-top:10px">'+chordPic(q.ans)+'</div>')},0);
- if(q.kbfind){const K=kbCfg(),from=K.from,oct=K.oct,all=[];if(q.kbex)all.push(q.m);else for(let m=from;m<=from+12*oct;m++)if(m%12===+q.ans)all.push(m);$('kbwrap').innerHTML=kbKeys({lab:'all',hl:all,bad:ok||G.tapm==null?[]:[G.tapm]});G.kbrev={hl:all,bad:ok||G.tapm==null?[]:[G.tapm]};if(q.kbex)$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w:'+NOTES[q.m%12]+(Math.floor(q.m/12)-1)]})}
+ if(q.kbfind){const K=kbCfg(),from=K.from,oct=K.oct,all=[];if(q.kbex)all.push(q.m);else for(let m=from;m<=from+12*oct;m++)if(m%12===+q.ans)all.push(m);$('kbwrap').innerHTML=kbKeys({lab:'all',hl:all,bad:ok||G.tapm==null?[]:[G.tapm]});G.kbrev={hl:all,bad:ok||G.tapm==null?[]:[G.tapm]};if(q.kbex)$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w:'+q.sp+(Math.floor(q.m/12)-1)]})}
  if(q.mf){const sol=q.mel.map((m,k)=>{let pos=null;for(const j of q.strings){const f=m-STRINGS[j];if(f>=0&&f<=5){pos=[j,f];break}}return pos?[pos[0],pos[1],String(k+1),'var(--good)']:null}).filter(Boolean);
   $('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:true,marks:sol.concat(ok||G.tap==null?[]:[[G.tap[0],G.tap[1],'✗','var(--bad)']])});if(!ok)setTimeout(()=>q.play(),500)}
  if(ok){G.c++;G.combo++;P.maxCombo=Math.max(P.maxCombo,G.combo);const mult=Math.min(3,1+Math.floor((G.combo-1)/3)),pts=10*mult;G.score+=pts;G.xp+=pts;addXP(pts);
@@ -1497,13 +1498,14 @@ function renderPP(){const path=PPORDER.slice(0,P.lv.pp),h=P.hist.pp,hc=h.reduce(
  $('ppgo').textContent='Start with '+PPS.sel.length+' notes'+(po.length<3||po.join()!=='3,4,5'?' in '+po.map(o=>'C'+o).join(', '):'')+(pt.length<3?' on '+pt.join(' and '):'')}
 $('ppins').onclick=e=>{const b=e.target.closest('[data-ppt]');if(!b)return;const k=b.dataset.ppt,pt=(P.ppt&&P.ppt.length?P.ppt:['piano','guitar','organ']).slice(),i=pt.indexOf(k);if(i>=0){if(pt.length===1)return toast('Keep at least one sound');pt.splice(i,1)}else pt.push(k);P.ppt=['piano','guitar','organ'].filter(x=>pt.includes(x));save();renderPP();unlock();tone(60,0,.8,k)};
 $('ppoct').onclick=e=>{const b=e.target.closest('[data-ppo]');if(!b)return;const o=+b.dataset.ppo,po=(P.ppo&&P.ppo.length?P.ppo:[3,4,5]).slice(),i=po.indexOf(o);if(i>=0){if(po.length===1)return toast('Keep at least one octave');po.splice(i,1)}else po.push(o);P.ppo=po.sort((a,b)=>a-b);save();renderPP();unlock();tone(12*(o+1),0,.8,'piano')};
-function kbCfg(){const o=P.kbo||{},lv=P.lv.kb,clef=o.clef||'treble';let oct=o.oct||(lv>=3?2:1);if(clef==='both')oct=Math.max(2,oct);return {q:o.q||'names',lt:o.lt!==false,oct,clef,from:clef==='treble'?60:clef==='bass'?60-12*oct:48}}
+function kbCfg(){const o=P.kbo||{},lv=P.lv.kb,clef=o.clef||'treble';let oct=o.oct||(lv>=3?2:1);if(clef==='both')oct=Math.max(2,oct);return {q:o.q||'names',lt:o.lt!==false,acc:o.acc==null?lv>=3:o.acc,oct,clef,from:clef==='treble'?60:clef==='bass'?60-12*oct:48}}
 function kbKeys(x){const K=kbCfg(),nw=7*K.oct+1;let h=150;if($('game').classList.contains('side')){const st=G&&G.q&&G.q.kbex,aw=innerHeight-40-(st?192:0),ah=innerWidth-205;h=Math.max(100,Math.min(420,Math.round(ah*(nw*40+4)/aw)))}return keysSvg(Object.assign({from:K.from,oct:K.oct,h},x))}
 function renderKB(){const o=P.kbo||{},K=kbCfg(),h=P.hist.kb||[],hc=h.reduce((a,b)=>a+b,0),seg=(id,arr,cur)=>`<div class="dirs" style="margin:6px 0 14px">${arr.map(([v,l])=>`<button class="tog" data-kb="${id}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
  const rng='C'+(K.from/12-1)+' to C'+(K.from/12-1+K.oct);
  $('kbcard').innerHTML=`<h2>Find notes on a piano</h2><p class="mut">Level ${P.lv.kb} of 3: ${LVN.kb[P.lv.kb-1]}. ${P.lv.kb<3?'Recent '+hc+'/'+h.length+' (17 of 20 unlocks the next level).':''}</p>
  <p style="margin:14px 0 0;font-weight:800">Ask me with</p>${seg('q',[['names','Note names'],['sheet','Sheet music'],['mix','Mixed']],K.q)}
  ${K.q==='names'?'':`<p style="margin:0;font-weight:800">On the sheet music</p>${seg('lt',[['1','With letters'],['0','Without letters']],K.lt?1:0)}`}
+ <p style="margin:0;font-weight:800">Sharps and flats</p>${seg('acc',[['0','Off'],['1','On']],K.acc?1:0)}
  <p style="margin:0;font-weight:800">Clef</p>${seg('clef',[['treble','Treble'],['bass','Bass'],['both','Both']],K.clef)}
  <p style="margin:0;font-weight:800">Keyboard size</p>${seg('oct',[['','Auto'],['1','1 octave'],['2','2 octaves'],['3','3 octaves']],o.oct||'')}
  <p class="mut" style="margin:-6px 0 14px">Range now: ${rng}. ${K.clef==='both'?'Notes below middle C use the bass clef. Both needs at least 2 octaves.':K.clef==='bass'?'Bass clef covers the keys below middle C.':'Treble clef starts at middle C.'} Tap Sideways during the game for bigger keys.</p>
@@ -1512,7 +1514,7 @@ function openKB(){renderKB();show('kbstart')}
 $('kbcard').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='kbgo')return startGame('practice','kb');
  if(b.id==='kbreset')return ask('Reset Keyboard progress?','This puts the Keyboard game back to level 1 and clears its recent answers. Your XP and other skills stay.',()=>{P.lv.kb=1;P.hist.kb=[];for(const k of Object.keys(P.stats))if(k.startsWith('kb:'))delete P.stats[k];save();renderKB();toast('Keyboard progress reset')});
- if(b.dataset.kb){const o=P.kbo=Object.assign({},P.kbo),v=b.dataset.v;if(b.dataset.kb==='q')o.q=v;else if(b.dataset.kb==='clef')o.clef=v;else if(b.dataset.kb==='lt')o.lt=v==='1';else o.oct=v?+v:null;save();renderKB()}};
+ if(b.dataset.kb){const o=P.kbo=Object.assign({},P.kbo),v=b.dataset.v;if(b.dataset.kb==='q')o.q=v;else if(b.dataset.kb==='clef')o.clef=v;else if(b.dataset.kb==='acc')o.acc=v==='1';else if(b.dataset.kb==='lt')o.lt=v==='1';else o.oct=v?+v:null;save();renderKB()}};
 $('gside').onclick=()=>{const g=$('game');g.classList.toggle('side');$('gside').textContent=g.classList.contains('side')?'Exit sideways':'Sideways';if(G&&G.q&&G.q.kbfind)$('kbwrap').innerHTML=G.ans&&G.kbrev?kbKeys(Object.assign({lab:'all'},G.kbrev)):kbKeys({lab:P.lv.kb===1?'white':null})};
 function openPP(){PPS.sel=(P.custom.pp||PPORDER.slice(0,P.lv.pp)).slice();renderPP();show('ppstart')}
 $('ppwheel').onclick=e=>{const g=e.target.closest('[data-pc]');if(!g)return;const i=+g.dataset.pc;PPS.sel=PPS.sel.includes(i)?PPS.sel.filter(x=>x!==i):PPS.sel.concat(i);renderPP()};
