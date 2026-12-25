@@ -542,7 +542,7 @@ body{padding-top:env(safe-area-inset-top)}
       <div class="big" id="rscore">0</div>
       <p class="mut" id="rbest"></p>
       <div class="grid" id="rgrid"></div>
-      <div class="row"><button class="btn" id="again">Play again</button><button class="btn2" id="rhome">Home</button></div>
+      <div class="row"><button class="btn" id="again">Play again</button><button class="btn2" id="rset" hidden>Change settings</button><button class="btn2" id="rmore">More games</button><button class="btn2" id="rhome">Home</button></div>
     </div>
   </section>
 </div>
@@ -723,7 +723,7 @@ body{padding-top:env(safe-area-inset-top)}
       <div class="top" style="margin-bottom:16px"><button class="back" data-home>Back</button><h3>Perfect pitch</h3></div>
       <div class="ppopts">
         <div class="card"><h2>Continue my path</h2><p class="mut" id="pppath"></p><svg class="ppwheel" id="pppathwheel" viewBox="0 0 320 320" aria-hidden="true"></svg><button class="btn" id="ppcont">Continue</button></div>
-        <div class="card"><h2>Pick my notes</h2><p class="mut">Tap notes on the wheel to choose what to drill. Your path progress stays safe.</p><svg class="ppwheel" id="ppwheel" viewBox="0 0 320 320" role="group" aria-label="Choose notes"></svg><div class="dirs" id="pppre"></div><p class="mut" style="margin:14px 0 6px">Octaves to play in (C4 is middle C). Pick one or more. C1 and C2 are very low, so use headphones for those.</p><div class="dirs" id="ppoct"></div><p class="mut" style="margin:14px 0 6px">Instrument sound. Pick one or more.</p><div class="dirs" id="ppins"></div><button class="btn" id="ppgo">Start</button></div>
+        <div class="card"><h2>Pick my notes</h2><p class="mut">Tap notes on the wheel to choose what to drill. Your path progress stays safe.</p><svg class="ppwheel" id="ppwheel" viewBox="0 0 320 320" role="group" aria-label="Choose notes"></svg><div class="dirs" id="pppre"></div><p class="mut" style="margin:14px 0 6px">Octaves to play in (C4 is middle C). Pick one or more. C1 and C2 are very low, so use headphones for those.</p><div class="dirs" id="ppoct"></div><p class="mut" style="margin:14px 0 6px">Instrument sound. Pick one or more.</p><div class="dirs" id="ppins"></div><p class="mut" style="margin:14px 0 6px">Questions per round</p><div class="dirs qlim"></div><button class="btn" id="ppgo">Start</button></div>
       </div>
       <p class="note" style="margin-top:12px">Every answer counts toward each note's accuracy either way. Drive mode, the Daily challenge and Note of the day use whichever you picked last.</p>
     </div>
@@ -834,6 +834,8 @@ body{padding-top:env(safe-area-inset-top)}
         <textarea id="impbox" aria-label="Paste a progress code"></textarea>
         <div class="seg"><button class="btn2" id="impgo">Import progress</button></div>
       </div>
+      <h2 style="margin-top:28px">Questions per practice round</h2>
+      <div class="card"><p class="mut">Practice games end after this many questions and show your score. Daily challenge (15), Speed run (60 seconds) and Drive mode are not affected.</p><div class="dirs qlim" style="margin-top:8px"></div></div>
       <h2 style="margin-top:28px">Reset</h2>
       <div class="card">
         <p class="mut">Reset one skill back to its start, or everything. You'll be asked to confirm.</p>
@@ -1090,7 +1092,7 @@ const MIX=['iv','iv','ch','pp','sd','fb','gc','gc','kb','mf'];
 const mixNow=()=>MIX.concat(lessonQs().length?['lq','lq']:[]);
 function startGame(mode,skill){unlock();
  rand=mode==='daily'?mulberry([...day()].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)):Math.random;
- G={mode,skill,lives:mode==='daily'?3:0,score:0,combo:0,n:0,c:0,xp:0,endAt:mode==='speed'?Date.now()+60000:0,q:null,done:false};
+ G={mode,skill,lim:mode==='practice'?qlim():0,lives:mode==='daily'?3:0,score:0,combo:0,n:0,c:0,xp:0,endAt:mode==='speed'?Date.now()+60000:0,q:null,done:false};
  $('gtitle').textContent=mode==='daily'?'Daily challenge':mode==='speed'?'Speed run':skill==='weak'?'Weak spots':skill==='lq'?'Review quiz':SKILL[skill];
  $('ghearts').innerHTML='';renderDirs();show('game');if(mode==='speed')tick();nextQ()}
 function tick(){if(!G||G.mode!=='speed'||G.done)return;const left=Math.max(0,Math.ceil((G.endAt-Date.now())/1000));$('ghearts').textContent=left+'s';if(left<=0)return endGame();setTimeout(tick,250)}
@@ -1101,7 +1103,7 @@ $('gdirs').onclick=e=>{const b=e.target.closest('[data-dir]');if(!b)return;const
 function hud(){const mult=Math.min(3,1+Math.floor(G.combo/3));$('gcombo').textContent=G.combo>=3?'Combo x'+mult:'';
  $('gscore').textContent=G.mode==='practice'?'+'+G.xp+' XP':G.score+' pts';
  if(G.mode==='daily')$('ghearts').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 24 24"><path d="M12 21 3 12a5 5 0 0 1 9-6 5 5 0 0 1 9 6z" fill="${i<G.lives?'var(--bad)':'var(--p2)'}"/></svg>`).join('');
- else if(G.mode==='practice')$('ghearts').textContent=G.n?Math.round(G.c/G.n*100)+'%':''}
+ else if(G.mode==='practice')$('ghearts').textContent=(G.lim?Math.min(G.n+(G.ans?0:1),G.lim)+'/'+G.lim+(G.n?' · ':''):'')+(G.n?Math.round(G.c/G.n*100)+'%':'')}
 function playQ(first){const o=$('orb');o.classList.add('play');const ms=first&&G.q.first?G.q.first():G.q.play();clearTimeout(o._t);o._t=setTimeout(()=>o.classList.remove('play'),ms)}
 /* weak spots: weight items by how often you miss them */
 function weakPick(){const c=[];
@@ -1111,6 +1113,7 @@ function weakPick(){const c=[];
 function nextQ(){if(G.done)return;
  if(G.mode==='daily'&&(G.n>=15||G.lives<=0))return endGame();
  if(G.mode==='speed'&&Date.now()>=G.endAt)return endGame();
+ if(G.mode==='practice'&&G.lim&&G.n>=G.lim)return endGame();
  let type=G.skill,force=null,extra='';
  if(G.skill==='mix')type=pick(mixNow());
  if(G.skill==='weak'){const w=weakPick();type=w.t;force=w.k;extra=w.a==null?'New item':'You get this one '+Math.round(w.a*100)+'% right'}
@@ -1157,7 +1160,7 @@ function endGame(){if(G.done)return;G.done=true;const m=G.mode;let best='';
  $('rtitle').textContent=m==='daily'?(G.lives>0?'Daily challenge cleared':'Out of hearts'):m==='speed'?'Time!':'Session done';
  $('rscore').textContent=m==='practice'?G.c+'/'+G.n:G.score;$('rbest').textContent=best;
  $('rgrid').innerHTML=[['Answered',G.n],['Correct',G.c],['Accuracy',G.n?Math.round(G.c/G.n*100)+'%':'0%'],['XP earned','+'+G.xp]].map(([a,b])=>`<div class="stat">${a} <span style="color:var(--gold)">${b}</span></div>`).join('');
- show('results')}
+ $('rset').hidden=!['kb','fb','pp'].includes(G.skill);show('results')}
 $('answers').onclick=e=>{const b=e.target.closest('.ans');if(b)answer(b.dataset.k)};
 $('kbwrap').onclick=e=>{const h=e.target.closest('.hit');if(!h||!G||!G.q||!G.q.kbfind||G.ans)return;unlock();const m=+h.dataset.m;tone(m,0,1,'piano');G.tapm=m;answer(G.q.kbex?String(m):String(m%12))};
 const posOf=(pc,N)=>{const r=[];for(let j=0;j<6;j++)for(let f=0;f<=N;f++)if((STRINGS[j]+f)%12===pc)r.push([j,f]);return r};
@@ -1168,9 +1171,11 @@ $('fbwrap').onclick=e=>{const h=e.target.closest('.hit');if(!h||!G||!G.q||G.ans)
  if(!G.q.find)return;if(G.q.type==='fb'&&!fbCfg().str.includes(+h.dataset.s))return;unlock();const m=+h.dataset.m;tone(m,0,1.2,'guitar');G.tap=[+h.dataset.s,+h.dataset.f];answer(G.q.fbex?String(m):String(m%12))};
 $('orb').onclick=()=>{unlock();if(G&&G.q)playQ(false)};
 $('next').onclick=nextQ;
-$('quit').onclick=()=>{$('game').classList.remove('side');$('gside').textContent='Sideways';if(G&&G.n&&!G.done)endGame();else{if(G)G.done=true;show('home')}};
+$('quit').onclick=()=>{$('game').classList.remove('side');$('gside').textContent='Sideways';if(G&&G.n&&!G.done)endGame();else{if(G)G.done=true;show('home');tab('play')}};
 $('again').onclick=()=>startGame(G.mode,G.skill);
-$('rhome').onclick=()=>show('home');
+$('rhome').onclick=()=>{show('home');tab('home')};
+$('rmore').onclick=()=>{show('home');tab('play')};
+$('rset').onclick=()=>{const k=G&&G.skill;if(k==='kb')openKB();else if(k==='fb')openFB();else if(k==='pp')openPP();else if(k==='rt'&&typeof openRhythm==='function')openRhythm();else{show('home');tab('play')}};
 addEventListener('keydown',e=>{if(!$('modal').hidden&&e.key==='Escape'){$('modal').hidden=true;return}
  if(view!=='game'||!G)return;
  if(e.key===' '){e.preventDefault();if(G.q&&!['fb','st','lq','kb'].includes(G.q.type))playQ(false)}
@@ -1515,7 +1520,7 @@ function renderPP(){const path=PPORDER.slice(0,P.lv.pp),h=P.hist.pp,hc=h.reduce(
  $('pppre').innerHTML=[['mine','My unlocked notes'],['weak','My weakest notes'],['nat','Natural notes'],['cf','C and F♯'],['all','All 12']].map(([k,l])=>`<button class="tog" data-pp="${k}">${l}</button>`).join('');
  const po=P.ppo&&P.ppo.length?P.ppo:[3,4,5];$('ppoct').innerHTML=[1,2,3,4,5,6,7,8].map(o=>`<button class="tog" data-ppo="${o}" aria-pressed="${po.includes(o)}">C${o}</button>`).join('');
  const pt=P.ppt&&P.ppt.length?P.ppt:['piano','guitar','organ'];$('ppins').innerHTML=[['piano','Piano'],['guitar','Guitar'],['organ','Organ']].map(([k,l])=>`<button class="tog" data-ppt="${k}" aria-pressed="${pt.includes(k)}">${l}</button>`).join('');
- $('ppgo').textContent='Start with '+PPS.sel.length+' notes'+(po.length<3||po.join()!=='3,4,5'?' in '+po.map(o=>'C'+o).join(', '):'')+(pt.length<3?' on '+pt.join(' and '):'')}
+ qlimRender();$('ppgo').textContent='Start with '+PPS.sel.length+' notes'+(po.length<3||po.join()!=='3,4,5'?' in '+po.map(o=>'C'+o).join(', '):'')+(pt.length<3?' on '+pt.join(' and '):'')}
 $('ppins').onclick=e=>{const b=e.target.closest('[data-ppt]');if(!b)return;const k=b.dataset.ppt,pt=(P.ppt&&P.ppt.length?P.ppt:['piano','guitar','organ']).slice(),i=pt.indexOf(k);if(i>=0){if(pt.length===1)return toast('Keep at least one sound');pt.splice(i,1)}else pt.push(k);P.ppt=['piano','guitar','organ'].filter(x=>pt.includes(x));save();renderPP();unlock();tone(60,0,.8,k)};
 $('ppoct').onclick=e=>{const b=e.target.closest('[data-ppo]');if(!b)return;const o=+b.dataset.ppo,po=(P.ppo&&P.ppo.length?P.ppo:[3,4,5]).slice(),i=po.indexOf(o);if(i>=0){if(po.length===1)return toast('Keep at least one octave');po.splice(i,1)}else po.push(o);P.ppo=po.sort((a,b)=>a-b);save();renderPP();unlock();tone(12*(o+1),0,.8,'piano')};
 function kbCfg(){const o=P.kbo||{},lv=P.lv.kb,clef=o.clef||'treble';let oct=o.oct||(lv>=3?2:1);if(clef==='both')oct=Math.max(2,oct);return {q:o.q||'names',lt:o.lt!==false,acc:o.acc==null?lv>=3:o.acc,oct,clef,from:clef==='treble'?60:clef==='bass'?60-12*oct:48}}
@@ -1529,6 +1534,7 @@ function renderKB(){const o=P.kbo||{},K=kbCfg(),h=P.hist.kb||[],hc=h.reduce((a,b
  <p style="margin:0;font-weight:800">Clef</p>${seg('clef',[['treble','Treble'],['bass','Bass'],['both','Both']],K.clef)}
  <p style="margin:0;font-weight:800">Keyboard size</p>${seg('oct',[['','Auto'],['1','1 octave'],['2','2 octaves'],['3','3 octaves']],o.oct||'')}
  <p class="mut" style="margin:-6px 0 14px">Range now: ${rng}. ${K.clef==='both'?'Notes below middle C use the bass clef. Both needs at least 2 octaves.':K.clef==='bass'?'Bass clef covers the keys below middle C.':'Treble clef starts at middle C.'} Tap Sideways during the game for bigger keys.</p>
+ <p style="margin:0;font-weight:800">Questions per round</p><div class="dirs qlim" style="margin:6px 0 14px">${qlimRow()}</div>
  <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="kbgo">Start</button><button class="btn2" id="kbreset">Reset Keyboard progress</button></div>`}
 function fbCfg(){const o=P.fbo||{},lv=P.lv.fb;return {q:o.q||'names',lt:o.lt!==false,acc:o.acc==null?lv>=5:o.acc,fr:o.fr||(lv<=3?5:12),str:o.str&&o.str.length?o.str:[0,1,2,3,4,5]}}
 function fbNeck(x){const F=fbCfg(),lv=P.lv.fb,q=G&&G.q;return neck(Object.assign({frets:F.fr,lab:lv<=2?(F.acc?'all':'nat'):null,faint:lv===2,dim:[0,1,2,3,4,5].filter(j=>!F.str.includes(j))},x))}
@@ -1540,6 +1546,7 @@ function renderFB(){const o=P.fbo||{},F=fbCfg(),h=P.hist.fb||[],hc=h.reduce((a,b
  <p style="margin:0;font-weight:800">Frets</p>${seg('fr',[['3','0 to 3'],['5','0 to 5'],['7','0 to 7'],['12','0 to 12']],F.fr)}
  <p style="margin:0;font-weight:800">Strings</p>${seg('str',[[5,'E (6th)'],[4,'A (5th)'],[3,'D (4th)'],[2,'G (3rd)'],[1,'B (2nd)'],[0,'E (1st)']],F.str)}
  <p class="mut" style="margin:-6px 0 14px">Tap Sideways during the game for a bigger neck.</p>`}
+ <p style="margin:0;font-weight:800">Questions per round</p><div class="dirs qlim" style="margin:6px 0 14px">${qlimRow()}</div>
  <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="fbgo">Start</button><button class="btn2" id="fbreset">Reset Fretboard progress</button></div>`}
 function openFB(){renderFB();show('fbstart')}
 $('fbcard').onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -2118,7 +2125,11 @@ const PRESETS=[
  {l:'3rds and 5ths',t:'iv',v:['m3','M3','P5']},{l:'4ths, 5ths, octaves',t:'iv',v:['P4','P5','P8']},
  {l:'Major vs minor',t:'ch',v:['maj','min']},{l:'Do, mi, so',t:'sd',v:['1','3','5']}];
 const same=(a,b)=>!!a&&a.length===b.length&&b.every(x=>a.includes(x));
-function renderSettings(){if(typeof syStatus==='function')syStatus();$('cview').innerHTML=[['guitar','Guitar'],['piano','Piano'],['both','Both']].map(([k,l])=>`<button class="tog" data-cv="${k}" aria-pressed="${P.chordView===k}">${l}</button>`).join('');
+function qlimRow(){const v=qlim();return [[10,'10'],[20,'20'],[30,'30'],[50,'50'],[0,'No limit']].map(([n,l])=>`<button class="tog" data-qlim="${n}" aria-pressed="${v===n}">${l}</button>`).join('')}
+function qlim(){return P.qlim==null?20:P.qlim}
+function qlimRender(){document.querySelectorAll('.qlim').forEach(e=>e.innerHTML=qlimRow())}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qlim]');if(!b)return;P.qlim=+b.dataset.qlim;save();qlimRender()});
+function renderSettings(){qlimRender();if(typeof syStatus==='function')syStatus();$('cview').innerHTML=[['guitar','Guitar'],['piano','Piano'],['both','Both']].map(([k,l])=>`<button class="tog" data-cv="${k}" aria-pressed="${P.chordView===k}">${l}</button>`).join('');
  $('presets').innerHTML=PRESETS.map((p,i)=>`<button class="tog" data-pre="${i}" aria-pressed="${same(P.custom[p.t],p.v)}">${p.l}</button>`).join('');
  $('customs').innerHTML=CUSTOM.map(c=>{const on=!!P.custom[c.t],sel=on?P.custom[c.t].map(String):pool(c.t).map(x=>String(c.t==='pp'?x:x.k));
   return `<div class="card"><strong>${SKILL[c.t]}</strong><div class="seg"><button class="tog" data-mode="${c.t}:auto" aria-pressed="${!on}">Auto-unlock</button><button class="tog" data-mode="${c.t}:custom" aria-pressed="${on}">Custom set</button></div>
