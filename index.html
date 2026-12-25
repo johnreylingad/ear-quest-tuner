@@ -41,6 +41,8 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .subtabs{display:flex;gap:6px;background:var(--p1);padding:5px;border-radius:16px;margin-bottom:14px}.subtabs button{flex:1;min-height:44px;border:0;border-radius:12px;background:none;color:var(--mut);font:800 15px Nunito,sans-serif}.subtabs button[aria-pressed=true]{background:var(--p2);color:var(--ink)}
 #game .row:has(#next),#lesson .row:has(#lnext),.row:has(#ftnext){position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:15;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:8px;border-radius:18px;margin-top:10px}
 #game.side .row:has(#next){bottom:4px;padding:4px}
+#game .top{flex-wrap:nowrap;gap:8px}#game .top h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#game .top .stat,#game .top .hearts,#game .top .combo{white-space:nowrap;flex:none}
+@media(max-width:430px){#game .top h3{font-size:18px}#game .top .back,#game #gside{padding:0 10px;min-height:38px}#game .top .stat{font-size:13px;padding:6px 8px}#game .top .hearts{font-size:13px}}
 .tabguard{position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:29}
 #home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
 @media(max-width:560px){
@@ -973,10 +975,13 @@ function makeQ(type,dirs,force){
   const q={type,ans:it.k,item:it,opts:pl.slice().sort((a,b)=>a.k-b.k).map(x=>({k:x.k,l:x.n})),prompt:'Which scale degree?',sub:'Hear the key, then the note',
    ansName:it.n,sayQ:'Scale degree. Here is the key.',sayA:'That was '+it.say+'.',hint:'Sing up from do to find it: do, re, mi, fa, so, la, ti.'};
   q.play=()=>{[[0,4,7],[5,9,12],[7,11,14],[0,4,7]].forEach((c,i)=>c.forEach(s=>tone(key+s,i*.6,.55,'piano',.22)));tone(key+it.s+up,3,1.3,timbre);return 4500};return q}
- if(type==='fb'&&fbCfg().q!=='name'){const F=fbCfg(),lv=P.lv.fb,FL={1:'D',3:'E',6:'G',8:'A',10:'B'},spell=pc=>NATURAL.includes(pc)?[NOTES[pc],NOTES[pc]]:rand()<.5?[FL[pc]+'♭',FL[pc]+'b']:[NOTES[pc],NOTES[pc].replace('♯','#')];
+ if(type==='fb'){const F=fbCfg(),lv=P.lv.fb,FL={1:'D',3:'E',6:'G',8:'A',10:'B'},spell=pc=>NATURAL.includes(pc)?[NOTES[pc],NOTES[pc]]:rand()<.5?[FL[pc]+'♭',FL[pc]+'b']:[NOTES[pc],NOTES[pc].replace('♯','#')];
   const pos=[];F.str.forEach(j=>{for(let f=0;f<=F.fr;f++){const m=STRINGS[j]+f;if(F.acc||NATURAL.includes(m%12))pos.push([j,f,m])}});
   if(!pos.length)pos.push([0,0,STRINGS[0]]);
-  const [,,m]=pick(pos),pc=m%12,[L,LT]=spell(pc);
+  const [ps,pf,m]=pick(pos),pc=m%12,[L,LT]=spell(pc);
+  if(F.q==='name'){const opts=(F.acc?NOTES.map((_,i)=>i):NATURAL).map(x=>({k:String(x),l:NOTES[x]}));
+   const q={type,ans:String(pc),key:String(pc),item:{n:NOTES[pc]},fret:{s:ps,f:pf},nameDot:true,opts,prompt:'Name this note',sub:'String '+(ps+1)+(ps===0?' (high E)':ps===5?' (low E)':'')+', '+(pf?'fret '+pf:'open'),ansName:NOTES[pc],hint:'Count up from the open string: '+NOTES[STRINGS[ps]%12]+(pf?' plus '+pf+' frets.':'.')};
+   q.play=()=>{tone(m,0,1.4,'guitar');return 1500};return q}
   if(F.q==='sheet'||(F.q==='mix'&&rand()<.5)){const w=m+12,oc=Math.floor(w/12)-1;
    return {type,ans:String(m),key:String(pc),find:true,fbex:true,m,tok:LT+oc,sp:L,lt:F.lt,item:{n:L},opts:[],prompt:'Play this note on the guitar',sub:F.lt?'The letter is under the note. Find that exact pitch.':'Treble clef lines, bottom to top: E G B D F. Guitar music sounds an octave lower than written.',ansName:L+oc+' as written',
     hint:'Any string that plays that exact pitch counts. The same note one octave higher or lower does not.',play:()=>{tone(m,0,1.4,'guitar');return 1500}}}
@@ -1122,7 +1127,7 @@ function nextQ(){if(G.done)return;
  const q=G.q,isFb=type==='fb'||type==='mf',isSt=type==='st',isKb=type==='kb',silent=type==='fb'||isSt||type==='lq'||isKb;$('orb').hidden=silent;$('fbwrap').hidden=!isFb;$('staffwrap').hidden=!isSt;$('kbwrap').hidden=!isKb;
  if(isKb){$('kbwrap').innerHTML=kbKeys({lab:P.lv.kb===1?'white':null});if(q.kbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w'+(q.lt?':'+q.sp:'')]})}}$('gside').hidden=!isKb;
  if(q.mf)$('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:P.lv.mf>=3,click:true});
- else if(isFb)$('fbwrap').innerHTML=q.find?fbNeck({click:true}):neck({frets:12,marks:[[q.fret.s,q.fret.f]]});if(q.fbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=staffFig({clef:'treble',n:[q.tok+':w'+(q.lt?':'+q.sp:'')]})}$('gside').hidden=!(isKb||(type==='fb'&&q.find));
+ else if(isFb)$('fbwrap').innerHTML=q.find?fbNeck({click:true}):q.nameDot?fbNeck({lab:null,marks:[[q.fret.s,q.fret.f]]}):neck({frets:12,marks:[[q.fret.s,q.fret.f]]});if(q.fbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=staffFig({clef:'treble',n:[q.tok+':w'+(q.lt?':'+q.sp:'')]})}$('gside').hidden=!(isKb||(type==='fb'&&q.find));
  if(isSt)$('staffwrap').innerHTML=staffSvg(q.m);
  $('fb').innerHTML='';$('next').hidden=true;
  const a=$('answers');a.className='answers'+(['pp','fb','st','gc'].includes(type)?' notes':'');
@@ -1542,7 +1547,7 @@ function renderFB(){const o=P.fbo||{},F=fbCfg(),h=P.hist.fb||[],hc=h.reduce((a,b
  $('fbcard').innerHTML=`<h2>Find notes on the guitar</h2><p class="mut">Level ${P.lv.fb} of 5: ${FBL[P.lv.fb-1]}. ${P.lv.fb<5?'Recent '+hc+'/'+h.length+' (17 of 20 unlocks the next level).':''} The level decides whether the dots show letters.</p>
  <p style="margin:14px 0 0;font-weight:800">Ask me with</p>${seg('q',[['names','Note names'],['sheet','Sheet music'],['mix','Mixed'],['name','Name the dot']],F.q)}
  ${F.q==='sheet'||F.q==='mix'?`<p style="margin:0;font-weight:800">On the sheet music</p>${seg('lt',[['1','With letters'],['0','Without letters']],F.lt?1:0)}<p class="mut" style="margin:-6px 0 14px">Guitar music is written one octave higher than it sounds. That's normal for guitar, so the low E string is written below the staff.</p>`:''}
- ${F.q==='name'?'<p class="mut" style="margin:0 0 14px">Name the dot uses the level settings: a dot appears on the neck and you pick its name.</p>':`<p style="margin:0;font-weight:800">Sharps and flats</p>${seg('acc',[['0','Off'],['1','On']],F.acc?1:0)}
+ ${F.q==='name'?'<p class="mut" style="margin:-6px 0 14px">A dot appears on the neck, inside your frets and strings, and you pick its name.</p>':''}${`<p style="margin:0;font-weight:800">Sharps and flats</p>${seg('acc',[['0','Off'],['1','On']],F.acc?1:0)}
  <p style="margin:0;font-weight:800">Frets</p>${seg('fr',[['3','0 to 3'],['5','0 to 5'],['7','0 to 7'],['12','0 to 12']],F.fr)}
  <p style="margin:0;font-weight:800">Strings</p>${seg('str',[[5,'E (6th)'],[4,'A (5th)'],[3,'D (4th)'],[2,'G (3rd)'],[1,'B (2nd)'],[0,'E (1st)']],F.str)}
  <p class="mut" style="margin:-6px 0 14px">Tap Sideways during the game for a bigger neck.</p>`}
