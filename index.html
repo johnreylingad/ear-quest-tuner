@@ -992,7 +992,7 @@ function makeQ(type,dirs,force){
   const nm=i=>NOTES[i]+(A.oct==='4'?'4':'');
   const opts=tg.map(x=>({k:String(x),l:nm(x)})).concat([{k:'no',l:one?'Not '+NOTES[tg[0]]:'Neither'}]);
   const ans=tg.includes(pc)?String(pc):'no';
-  const q={type,ans,key:String(pc),item:{n:NOTES[pc]},opts,prompt:one?'Is this '+nm(tg[0])+'?':'Is this '+tg.map(nm).join(', ')+' or neither?',sub:'No reference note. Trust your memory.',ansName:(ans==='no'?(one?'not '+NOTES[tg[0]]:'neither')+' (it was '+NOTES[pc]+(oct===4?'4':oct)+')':NOTES[pc]+oct),
+  const q={type,ans,key:String(pc),noteName:NOTES[pc]+oct,item:{n:NOTES[pc]},opts,prompt:one?'Is this '+nm(tg[0])+'?':'Is this '+tg.map(nm).join(', ')+' or neither?',sub:'No reference note. Trust your memory.',ansName:(ans==='no'?(one?'not '+NOTES[tg[0]]:'neither')+' (it was '+NOTES[pc]+(oct===4?'4':oct)+')':NOTES[pc]+oct),
    hint:'Tap the pick to hear it again. Then play '+nm(tg[0])+' in your head and compare.'};
   q.play=()=>{tone(m,0,1.4,timbre);return 1700};
   q.first=()=>{const gap=A.gap,btns=()=>document.querySelectorAll('#answers .ans');btns().forEach(b=>b.disabled=true);let left=gap;const sub=$('gsub'),base=q.sub;
@@ -1192,8 +1192,8 @@ function answer(k){if(!G||G.ans||G.done)return;G.ans=true;const q=G.q,ok=k===q.a
  if(q.mf){const sol=q.mel.map((m,k)=>{let pos=null;for(const j of q.strings){const f=m-STRINGS[j];if(f>=0&&f<=5){pos=[j,f];break}}return pos?[pos[0],pos[1],String(k+1),'var(--good)']:null}).filter(Boolean);
   $('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:true,marks:sol.concat(ok||G.tap==null?[]:[[G.tap[0],G.tap[1],'✗','var(--bad)']])});if(!ok)setTimeout(()=>q.play(),500)}
  if(ok){G.c++;G.combo++;P.maxCombo=Math.max(P.maxCombo,G.combo);const mult=Math.min(3,1+Math.floor((G.combo-1)/3)),pts=10*mult;G.score+=pts;G.xp+=pts;addXP(pts);
-  $('fb').innerHTML=`<b style="color:var(--good)">${pick(['Nice!','Yes!','Spot on!','Nailed it!','Great ear!'])}</b> ${mult>1?'+'+pts+' with combo':'+'+pts}`;
-  save();hud();setTimeout(nextQ,G.mode==='speed'?500:1100)}
+  $('fb').innerHTML=`<b style="color:var(--good)">${pick(['Nice!','Yes!','Spot on!','Nailed it!','Great ear!'])}</b> ${mult>1?'+'+pts+' with combo':'+'+pts}${q.noteName?`<br><span style="font:400 26px 'Lilita One',sans-serif;color:var(--gold)">It was ${q.noteName}</span>`:''}`;
+  save();hud();setTimeout(nextQ,G.mode==='speed'?500:q.noteName?2200:1100)}
  else{G.combo=0;if(G.mode==='daily')G.lives--;
   $('fb').innerHTML=`<b style="color:var(--bad)">It was ${q.ansName}.</b><br><span class="mut"></span>`;$('fb').querySelector('span').textContent=q.hint;
   save();hud();if(!['fb','st','lq','kb','mf'].includes(q.type))setTimeout(()=>playQ(false),400);
