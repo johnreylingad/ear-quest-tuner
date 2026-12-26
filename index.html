@@ -1399,28 +1399,32 @@ $('dgo').onclick=()=>{unlock();if(D.on)return stopDrive();
  if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>wl=w).catch(()=>{});
  driveLoop(run)};
 $('dback').onclick=()=>{stopDrive();show('home')};
+async function audioUp(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+ try{if(silent&&silent.paused)silent.play().catch(()=>{})}catch(e){}
+ for(let i=0;i<3&&ctx&&ctx.state!=='running';i++){try{await Promise.race([ctx.resume(),sleep(400)])}catch(e){}}}
+async function sayU(t){await say(t);await audioUp();await sleep(120)}
 async function driveLoop(run){const live=()=>D.on&&run===D.run;const ph=t=>{$('dphase').textContent=t};
  const elapsed=()=>D.used+Date.now()-D.t0,limit=P.drive.len*60000;
  try{
- if(D.n===0){ph('Let\'s go');await say('Drive mode'+(P.drive.len?', '+P.drive.len+' minutes':'')+'. Answer each question out loud.');}
+ if(D.n===0){ph('Let\'s go');await sayU('Drive mode'+(P.drive.len?', '+P.drive.len+' minutes':'')+'. Answer each question out loud.');}
  while(live()){
-  if(limit&&elapsed()>=limit){const m=Math.round(elapsed()/60000);ph('Done');await say('Session done. '+D.n+' questions in '+m+' minutes. That\'s '+D.n*3+' XP. Great work.');D.over=true;stopDrive('Done');$('dgo').textContent='Start again';return}
+  if(limit&&elapsed()>=limit){const m=Math.round(elapsed()/60000);ph('Done');await sayU('Session done. '+D.n+' questions in '+m+' minutes. That\'s '+D.n*3+' XP. Great work.');D.over=true;stopDrive('Done');$('dgo').textContent='Start again';return}
   const kind=pick(P.drive.mix),pause=P.drive.pause*1000;D.n++;$('dcount').textContent=D.n+' done';
   await sleep(chime());if(!live())break;
-  if((kind==='pp'||kind==='hum')&&D.n%5===0){const pc=notdPc();ph(NOTES[pc]);await say('Note of the day. '+SAYN[pc]+'.');tone(48+pc,0,1.8,'piano');tone(60+pc,1.2,1.8,'piano');await sleep(3200)}
+  if((kind==='pp'||kind==='hum')&&D.n%5===0){const pc=notdPc();ph(NOTES[pc]);await sayU('Note of the day. '+SAYN[pc]+'.');tone(48+pc,0,1.8,'piano');tone(60+pc,1.2,1.8,'piano');await sleep(3200)}
   else if(kind==='hum'){const pl=pool('pp'),pc=pick(pl.length>=4||P.custom.pp?pl:PPORDER.slice(0,4)),m=pick([48,60])+pc;
-   ph('Hum it');await say('Hum '+SAYN[pc]+'.');if(!live())break;
+   ph('Hum it');await sayU('Hum '+SAYN[pc]+'.');if(!live())break;
    for(let s=Math.round(pause/1000)+1;s>0;s--){$('dnote').textContent='Hum '+SAYN[pc]+'... '+s;await sleep(1000);if(!live())break}
-   if(!live())break;ph(NOTES[pc]);await say('Here is '+SAYN[pc]+'.');tone(m,0,2,'piano');await sleep(2300);P.humQ++}
-  else{const q=makeQ(kind,P.drive.dirs);ph('Listen');await say(q.sayQ);if(!live())break;
+   if(!live())break;ph(NOTES[pc]);await sayU('Here is '+SAYN[pc]+'.');tone(m,0,2,'piano');await sleep(2300);P.humQ++}
+  else{const q=makeQ(kind,P.drive.dirs);ph('Listen');await sayU(q.sayQ);if(!live())break;
    await sleep(q.first?q.first():q.play());if(!live())break;
    if(q.type!=='pp'){await sleep(300);await sleep(q.play())}
    if(!live())break;
    for(let s=Math.round(pause/1000);s>0;s--){ph('Answer?');$('dnote').textContent=s+'';await sleep(1000);if(!live())break}
-   if(!live())break;ph(q.ansName);await say(q.sayA+(q.type==='iv'&&q.dir==='up'?' Like '+q.item.song+'.':''));if(!live())break;
+   if(!live())break;ph(q.ansName);await sayU(q.sayA+(q.type==='iv'&&q.dir==='up'?' Like '+q.item.song+'.':''));if(!live())break;
    await sleep(q.play());}
   P.driveQ++;addXP(3);touchDay();save();
-  if(D.n%10===0&&live()){await say(D.n+' questions done. Nice driving.')}
+  if(D.n%10===0&&live()){await sayU(D.n+' questions done. Nice driving.')}
   await sleep(1200)}
  }catch(e){if(run===D.run)stopDrive()}
 }
