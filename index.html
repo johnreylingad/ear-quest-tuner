@@ -44,6 +44,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 #game .top{flex-wrap:nowrap;gap:8px}#game .top h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#game .top .stat,#game .top .hearts,#game .top .combo{white-space:nowrap;flex:none}
 @media(max-width:430px){#game .top h3{font-size:18px}#game .top .back,#game #gside{padding:0 10px;min-height:38px}#game .top .stat{font-size:13px;padding:6px 8px}#game .top .hearts{font-size:13px}}
 .trick{background:var(--p1);border-radius:14px;padding:10px 14px;margin-top:8px;font-size:16px;line-height:1.45;text-align:left}
+.micbar{display:flex;align-items:center;gap:10px;background:var(--p1);border-radius:999px;padding:6px 14px;margin-top:6px;font-weight:800}.micbar[hidden]{display:none}.micdot{width:12px;height:12px;border-radius:50%;background:var(--bad);animation:micp 1.2s infinite}@keyframes micp{50%{opacity:.3}}.micbar .lvl{width:70px;height:6px;border-radius:3px;background:#ffffff1a;overflow:hidden}.micbar .lvl i{display:block;height:100%;width:0;background:var(--good)}
 .tabguard{position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:29}
 #home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
 @media(max-width:560px){
@@ -529,6 +530,7 @@ body{padding-top:env(safe-area-inset-top)}
         <div class="kbwrap" id="kbwrap" hidden></div>
         <p class="prompt" id="gprompt">Tap the pick to listen</p>
         <p class="sub" id="gsub"></p>
+        <div class="micbar" id="micbar" hidden><span class="micdot"></span><span id="micnote">Listening…</span><span class="lvl"><i id="miclvl"></i></span></div>
       </div>
       <div class="dirs" id="gdirs"></div>
       <div class="answers" id="answers"></div>
@@ -978,7 +980,7 @@ const ksCache={};
 function ksBuf(m){if(ksCache[m])return ksCache[m];const sr=ctx.sampleRate,f=hz(m),N=Math.round(sr/f),len=Math.floor(sr*2.2),d=new Float32Array(len);
  for(let i=0;i<N;i++)d[i]=Math.random()*2-1;for(let i=N;i<len;i++)d[i]=.497*(d[i-N]+d[i-N+1]);
  const b=ctx.createBuffer(1,len,sr);b.copyToChannel(d,0);return ksCache[m]=b}
-function tone(m,at,dur,timbre,vol){vol=vol||.32;const t=ctx.currentTime+at,g=ctx.createGain();g.connect(master);
+function tone(m,at,dur,timbre,vol){if(typeof MIC!=='undefined'&&MIC.on&&view==='game')return;vol=vol||.32;const t=ctx.currentTime+at,g=ctx.createGain();g.connect(master);
  if(timbre==='guitar'){const s=ctx.createBufferSource();s.buffer=ksBuf(m);const lp=ctx.createBiquadFilter();lp.frequency.value=4200;s.connect(lp);lp.connect(g);g.gain.setValueAtTime(vol*1.5,t);g.gain.setTargetAtTime(0,t+dur,.08);s.start(t);s.stop(t+dur+.5);return}
  const parts=timbre==='organ'?[[1,1],[2,.35],[3,.12]]:[[1,1],[2,.5],[3,.28],[4,.16],[5,.08],[6,.05]];
  parts.forEach(([h,a])=>{const o=ctx.createOscillator();o.frequency.value=hz(m)*h;const og=ctx.createGain();og.gain.value=a/parts.length*2;o.connect(og);og.connect(g);o.start(t);o.stop(t+dur+.6)});
@@ -1140,7 +1142,7 @@ function beatsHtml(rows){return `<div class="brow bhead"><span></span><span clas
 /* ---------- game ---------- */
 const $=id=>document.getElementById(id);
 let G=null,view='home';
-function show(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));scrollTo(0,0);if(v==='home')renderHome();if(v==='settings')renderSettings();if(v!=='metro')metroStop();if(v!=='songs'&&typeof songStop==='function')songStop();if(v!=='fsplay'&&typeof fsStop==='function'){fsStop();fsTimerStop()}if(v!=='inst'&&typeof imStop==='function'){imStop();IN.side=false;$('inst').classList.remove('side')}if(v!=='tuner'&&typeof tuStop==='function'){tuStop();const fr=document.querySelector('#tubody iframe');if(fr)fr.remove()}rpill()}
+function show(v){view=v;if(v!=='game'&&typeof micStop==='function')micStop();document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));scrollTo(0,0);if(v==='home')renderHome();if(v==='settings')renderSettings();if(v!=='metro')metroStop();if(v!=='songs'&&typeof songStop==='function')songStop();if(v!=='fsplay'&&typeof fsStop==='function'){fsStop();fsTimerStop()}if(v!=='inst'&&typeof imStop==='function'){imStop();IN.side=false;$('inst').classList.remove('side')}if(v!=='tuner'&&typeof tuStop==='function'){tuStop();const fr=document.querySelector('#tubody iframe');if(fr)fr.remove()}rpill()}
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>show('home'));
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200)}
 function ask(title,text,ok){$('mtitle').textContent=title;$('mtext').textContent=text;$('modal').hidden=false;$('mno').focus();$('mok').onclick=()=>{$('modal').hidden=true;ok()};$('mno').onclick=()=>$('modal').hidden=true}
@@ -1174,7 +1176,7 @@ function nextQ(){if(G.done)return;
  let type=G.skill,force=null,extra='';
  if(G.skill==='mix')type=pick(mixNow());
  if(G.skill==='weak'){const w=weakPick();type=w.t;force=w.k;extra=w.a==null?'New item':'You get this one '+Math.round(w.a*100)+'% right'}
- G.q=makeQ(type,P.dirs,force);G.ans=false;G.tap=null;G.tapm=null;
+ G.q=makeQ(type,P.dirs,force);G.ans=false;G.tap=null;G.tapm=null;G.qt=performance.now();if(typeof MIC!=='undefined'&&MIC.on){MIC.used=null;$('micnote').textContent='Listening…'}
  $('gprompt').textContent=(G.mode==='daily'?'Question '+(G.n+1)+' of 15. ':'')+G.q.prompt;$('gsub').textContent=G.q.sub+(extra?'. '+extra:'');
  const q=G.q,isFb=type==='fb'||type==='mf',isSt=type==='st',isKb=type==='kb',silent=type==='fb'||isSt||type==='lq'||isKb;$('orb').hidden=silent;$('fbwrap').hidden=!isFb;$('staffwrap').hidden=!isSt;$('kbwrap').hidden=!isKb;
  if(isKb){$('kbwrap').innerHTML=kbKeys({lab:P.lv.kb===1?'white':null});if(q.kbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w'+(q.lt?':'+q.sp:'')]})}}$('gside').hidden=!isKb;
@@ -1210,7 +1212,7 @@ function answer(k){if(!G||G.ans||G.done)return;G.ans=true;const q=G.q,ok=k===q.a
   $('fb').innerHTML=`<b style="color:var(--bad)">It was ${q.ansName}.</b><br><span class="mut"></span>`;$('fb').querySelector('span').textContent=q.hint;
   save();hud();if(!['fb','st','lq','kb','mf'].includes(q.type))setTimeout(()=>playQ(false),400);
   if(G.mode==='speed')setTimeout(nextQ,1600);else{$('next').hidden=false;$('next').focus()}}}
-function endGame(){if(G.done)return;G.done=true;const m=G.mode;let best='';
+function endGame(){micStop();if(G.done)return;G.done=true;const m=G.mode;let best='';
  if(m==='daily'){const t=day();if(P.daily.day!==t){P.dailyCount++;P.daily={day:t,score:0}}P.daily.score=Math.max(P.daily.score,G.score);if(G.score>P.best.daily){P.best.daily=G.score;best='New best!'}else best='Best ever '+P.best.daily}
  if(m==='speed'){if(G.score>P.best.speed){P.best.speed=G.score;best='New best!'}else best='Best ever '+P.best.speed}
  save();
@@ -1615,7 +1617,35 @@ function renderKB(){const o=P.kbo||{},K=kbCfg(),h=P.hist.kb||[],hc=h.reduce((a,b
  <p class="mut" style="margin:-6px 0 14px">Range now: ${rng}. ${K.clef==='both'?'Notes below middle C use the bass clef. Both needs at least 2 octaves.':K.clef==='bass'?'Bass clef covers the keys below middle C.':'Treble clef starts at middle C.'} Tap Sideways during the game for bigger keys.</p>
  <p style="margin:0;font-weight:800">Questions per round</p><div class="dirs qlim" style="margin:6px 0 14px">${qlimRow()}</div>
  <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="kbgo">Start</button><button class="btn2" id="kbreset">Reset Keyboard progress</button></div>`}
-function fbCfg(){const o=P.fbo||{},lv=P.lv.fb;return {all:!!o.all,hide:!!o.hide,q:o.q||'names',lt:o.lt!==false,acc:o.acc==null?lv>=5:o.acc,fr:o.fr||(lv<=3?5:12),str:o.str&&o.str.length?o.str:[0,1,2,3,4,5]}}
+var MIC={on:false};
+function micYin(b,sr){const N=b.length,W=N>>1,d=new Float32Array(W);let rms=0;for(let i=0;i<N;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/N);if(rms<0.0015)return {f:0,rms};
+ const tmin=Math.floor(sr/1100),tmax=Math.min(W-1,Math.floor(sr/60));for(let t=1;t<=tmax;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}d[t]=s}
+ let run=0;d[0]=1;for(let t=1;t<=tmax;t++){run+=d[t];d[t]=run?d[t]*t/run:1}
+ let tau=-1;for(let t=tmin;t<=tmax;t++){if(d[t]<0.12){while(t+1<=tmax&&d[t+1]<d[t])t++;tau=t;break}}
+ if(tau<0){let mn=1e9;for(let t=tmin;t<=tmax;t++)if(d[t]<mn){mn=d[t];tau=t}if(mn>0.35||tau>=tmax)return {f:0,rms};const lim=Math.min(.35,mn+.08);for(let t=tmin+1;t<tau;t++)if(d[t]<lim&&d[t]<=d[t-1]&&d[t]<=d[t+1]){tau=t;break}}
+ const a=d[tau-1],bb=d[tau],c=d[tau+1]||bb,den=a+c-2*bb,sh=den?(a-c)/(2*den):0;return {f:sr/(tau+sh),rms,clar:1-bb}}
+async function micStart(){if(MIC.on)return true;unlock();try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+ try{MIC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){toast(e.name==='NotAllowedError'?'The mic was blocked. Allow it in your browser settings, then try again.':'Could not start the mic.');return false}
+ const src=ctx.createMediaStreamSource(MIC.stream),hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=65;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;
+ MIC.an=ctx.createAnalyser();MIC.an.fftSize=4096;MIC.buf=new Float32Array(4096);MIC.ds=new Float32Array(2048);src.connect(hp);hp.connect(lp);lp.connect(MIC.an);MIC.src=src;
+ MIC.on=true;MIC.hold=null;MIC.used=null;MIC.t=setInterval(micTick,40);$('micbar').hidden=false;return true}
+function micStop(){if(!MIC.on)return;MIC.on=false;clearInterval(MIC.t);try{MIC.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{MIC.src.disconnect()}catch(e){}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const mb=$('micbar');if(mb)mb.hidden=true}
+function micTick(){if(!MIC.on)return;MIC.an.getFloatTimeDomainData(MIC.buf);let x=MIC.buf,sr=ctx.sampleRate;if(sr>32000){for(let i=0;i<2048;i++)MIC.ds[i]=(MIC.buf[2*i]+MIC.buf[2*i+1])*.5;x=MIC.ds;sr/=2}
+ const r=micYin(x,sr),now=performance.now();$('miclvl').style.width=Math.min(100,Math.sqrt(r.rms)*400)+'%';
+ if(!r.f||r.clar<.65){if(MIC.hold&&now-MIC.hold.last>250){MIC.hold=null;MIC.used=null}return}
+ const mf=69+12*Math.log2(r.f/440),m=Math.round(mf);if(Math.abs(mf-m)>.4)return;
+ $('micnote').textContent='Hears: '+NOTES[((m%12)+12)%12]+(Math.floor(m/12)-1);
+ if(!MIC.hold||MIC.hold.m!==m){MIC.hold={m,since:now,last:now};return}MIC.hold.last=now;
+ if(now-MIC.hold.since>=500&&MIC.hold.since>(G.qt||0)+150&&MIC.used!==m&&G&&G.q&&!G.ans&&!G.done){MIC.used=m;micAnswer(m)}}
+function micAnswer(m){const q=G.q,F=fbCfg(),pc=m%12,inRange=F.str.flatMap(j=>{const o=[];for(let f=0;f<=F.fr;f++)if(STRINGS[j]+f===m)o.push([j,f]);return o});
+ if(q.findAll){if(pc!==+q.ans){G.tap=inRange[0]||null;return answer('no')}
+  q.gotM=q.gotM||[];if(q.gotM.includes(m))return;q.gotM.push(m);q.tgt.forEach(([j,f])=>{if(STRINGS[j]+f===m&&!q.got.some(([a,b])=>a===j&&b===f))q.got.push([j,f])});
+  if(!q.hideN&&q.got.length>=q.tgt.length)return answer(q.ans);
+  $('gsub').textContent=q.hideN?'Found '+q.got.length+'. Keep going, or tap Done.':'Found '+q.got.length+' of '+q.tgt.length;$('fbwrap').innerHTML=fbNeck({click:true,marks:q.got.map(([a,b])=>[a,b,NOTES[+q.ans],'var(--good)'])});return}
+ if(q.nameDot){const want=STRINGS[q.fret.s]+q.fret.f;return answer(m===want?q.ans:'mic')}
+ if(q.fbex){G.tap=inRange[0]||null;return answer(String(m))}
+ if(q.find){G.tap=pc===+q.ans?null:(inRange[0]||null);return answer(String(pc))}}
+function fbCfg(){const o=P.fbo||{},lv=P.lv.fb;return {mic:!!o.mic,all:!!o.all,hide:!!o.hide,q:o.q||'names',lt:o.lt!==false,acc:o.acc==null?lv>=5:o.acc,fr:o.fr||(lv<=3?5:12),str:o.str&&o.str.length?o.str:[0,1,2,3,4,5]}}
 function fbNeck(x){const F=fbCfg(),lv=P.lv.fb,q=G&&G.q;return neck(Object.assign({frets:F.fr,lab:lv<=2?(F.acc?'all':'nat'):null,faint:lv===2,dim:[0,1,2,3,4,5].filter(j=>!F.str.includes(j))},x))}
 function renderFB(){const o=P.fbo||{},F=fbCfg(),h=P.hist.fb||[],hc=h.reduce((a,b)=>a+b,0),seg=(id,arr,cur)=>`<div class="dirs" style="margin:6px 0 14px">${arr.map(([v,l])=>`<button class="tog" data-fbo="${id}" data-v="${v}" aria-pressed="${Array.isArray(cur)?cur.includes(+v):String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
  $('fbcard').innerHTML=`<h2>Find notes on the guitar</h2><p class="mut">Level ${P.lv.fb} of 5: ${FBL[P.lv.fb-1]}. ${P.lv.fb<5?'Recent '+hc+'/'+h.length+' (17 of 20 unlocks the next level).':''} The level decides whether the dots show letters.</p>
@@ -1626,13 +1656,14 @@ function renderFB(){const o=P.fbo||{},F=fbCfg(),h=P.hist.fb||[],hc=h.reduce((a,b
  <p style="margin:0;font-weight:800">Frets</p>${seg('fr',[['3','0 to 3'],['5','0 to 5'],['7','0 to 7'],['12','0 to 12']],F.fr)}
  <p style="margin:0;font-weight:800">Strings</p>${seg('str',[[5,'E (6th)'],[4,'A (5th)'],[3,'D (4th)'],[2,'G (3rd)'],[1,'B (2nd)'],[0,'E (1st)']],F.str)}
  <p class="mut" style="margin:-6px 0 14px">Tap Sideways during the game for a bigger neck.</p>`}
+ <p style="margin:0;font-weight:800">Answer with my guitar (mic)</p>${seg('mic',[['0','Off'],['1','On']],F.mic?1:0)}<p class="mut" style="margin:-6px 0 14px">Play the note and hold it for half a second. The mic hears the pitch, not the string, so any string that plays the right pitch counts. Works best somewhere quiet. Tapping still works.</p>
  <p style="margin:0;font-weight:800">Questions per round</p><div class="dirs qlim" style="margin:6px 0 14px">${qlimRow()}</div>
  <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="fbgo">Start</button><button class="btn2" id="fbreset">Reset Fretboard progress</button></div>`}
 function openFB(){renderFB();show('fbstart')}
 $('fbcard').onclick=e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id==='fbgo')return startGame('practice','fb');
+ if(b.id==='fbgo'){if(fbCfg().mic)micStart().then(()=>startGame('practice','fb'));else startGame('practice','fb');return}
  if(b.id==='fbreset')return ask('Reset Fretboard progress?','This puts the Fretboard game back to level 1 and clears its recent answers. Your XP and other skills stay.',()=>{P.lv.fb=1;P.hist.fb=[];for(const k of Object.keys(P.stats))if(k.startsWith('fb:'))delete P.stats[k];save();renderFB();toast('Fretboard progress reset')});
- if(b.dataset.fbo){const o=P.fbo=Object.assign({},P.fbo),k=b.dataset.fbo,v=b.dataset.v;if(k==='q')o.q=v;else if(k==='lt')o.lt=v==='1';else if(k==='acc')o.acc=v==='1';else if(k==='all')o.all=v==='1';else if(k==='hide')o.hide=v==='1';else if(k==='fr')o.fr=+v;else if(k==='str'){const a=fbCfg().str.slice(),i=a.indexOf(+v);if(i>=0){if(a.length===1)return toast('Keep at least one string');a.splice(i,1)}else a.push(+v);o.str=a.sort()}save();renderFB()}};
+ if(b.dataset.fbo){const o=P.fbo=Object.assign({},P.fbo),k=b.dataset.fbo,v=b.dataset.v;if(k==='q')o.q=v;else if(k==='lt')o.lt=v==='1';else if(k==='acc')o.acc=v==='1';else if(k==='all')o.all=v==='1';else if(k==='mic')o.mic=v==='1';else if(k==='hide')o.hide=v==='1';else if(k==='fr')o.fr=+v;else if(k==='str'){const a=fbCfg().str.slice(),i=a.indexOf(+v);if(i>=0){if(a.length===1)return toast('Keep at least one string');a.splice(i,1)}else a.push(+v);o.str=a.sort()}save();renderFB()}};
 const TRK=[['t1','Hum A','Notes and the keyboard',684,'Morning'],['t2','Hum A','Intervals',660,'Morning'],['t3','Hum A','Chords',663,'Morning'],['t4','A or not A?','Rhythm',602,'Evening'],['t5','A or not A?','Your instruments',601,'Evening'],['t6','A or not A?','Music history',582,'Evening'],['t7','Meet the intervals','Major 3rd and perfect 5th',121,'Intervals'],['t8','Interval quiz','Going up',350,'Intervals'],['t9','Interval quiz','Played together',337,'Intervals'],['t10','Interval quiz','Mixed',436,'Intervals']];
 var TK={cur:null,au:null,saved:{}};
 const tkPos=()=>{try{return JSON.parse(localStorage['earquest.trackpos']||'{}')}catch(e){return {}}};
