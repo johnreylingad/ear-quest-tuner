@@ -43,6 +43,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 #game.side .row:has(#next){bottom:4px;padding:4px}
 #game .top{flex-wrap:nowrap;gap:8px}#game .top h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#game .top .stat,#game .top .hearts,#game .top .combo{white-space:nowrap;flex:none}
 @media(max-width:430px){#game .top h3{font-size:18px}#game .top .back,#game #gside{padding:0 10px;min-height:38px}#game .top .stat{font-size:13px;padding:6px 8px}#game .top .hearts{font-size:13px}}
+.trick{background:var(--p1);border-radius:14px;padding:10px 14px;margin-top:8px;font-size:16px;line-height:1.45;text-align:left}
 .tabguard{position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:29}
 #home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
 @media(max-width:560px){
@@ -722,6 +723,16 @@ body{padding-top:env(safe-area-inset-top)}
   </section>
 </div>
 
+<div id="ststart" class="view">
+  <section class="band">
+    <div class="wrap">
+      <div class="top" style="margin-bottom:16px"><button class="back" data-home>Back</button><h3>Staff notes</h3></div>
+      <div class="card" id="stcard"></div>
+      <div class="card" id="sttricks" style="margin-top:14px"></div>
+    </div>
+  </section>
+</div>
+
 <div id="anstart" class="view">
   <section class="band">
     <div class="wrap">
@@ -908,6 +919,7 @@ const SD=[ /* unlock order */
  {k:'4',s:5,n:'4 Fa',say:'four, fa'},{k:'2',s:2,n:'2 Re',say:'two, re'},{k:'6',s:9,n:'6 La',say:'six, la'},{k:'7',s:11,n:'7 Ti',say:'seven, ti'}];
 const FBL=['Letters showing','Faint letters','No letters, frets 0 to 5','No letters, frets 0 to 12','No letters, sharps and flats too'];
 const STL=['Middle C to G','The whole staff','Ledger lines too'];
+const STRB=[[43,45,47,48,50],[43,45,47,48,50,52,53,55,57],[36,38,40,41,43,45,47,48,50,52,53,55,57,59,60,62,64]];
 const STR=[[60,62,64,65,67],[64,65,67,69,71,72,74,76,77],[57,59,60,62,64,65,67,69,71,72,74,76,77,79,81,83,84]];
 const PPORDER=[0,9,4,7,2,5,11,6,1,3,8,10],PPOLD=[0,6,9,3,4,10,7,1,2,8,5,11];
 const SKILL={iv:'Intervals',ch:'Chords',pp:'Perfect pitch',sd:'Scale degrees',fb:'Fretboard',st:'Staff notes',gc:'Guitar chords',mf:'Melody finder',kb:'Keyboard',rt:'Rhythm tap'};
@@ -1053,9 +1065,9 @@ function makeQ(type,dirs,force){
   const q={type,ans:'ok',key:'L'+lv,mf:true,mel,taps:[],strings:lv===1?[0]:lv===2?[0,1]:[0,1,2],opts:[],prompt:'Play it back',sub:'Tap the '+len+' notes in order on '+(lv===1?'the high E string':lv===2?'the top 2 strings':'the top 3 strings')+'. Tap the pick to hear it again.',
    ansName:mel.map(m=>NOTES[m%12]).join(', '),hint:'Higher notes are further up the neck or on thinner strings.'};
   q.play=()=>{mel.forEach((m,k)=>tone(m,k*.7,.65,'guitar'));return mel.length*700+400};return q}
- if(type==='st'){const m=pick(STR[P.lv.st-1]),pc=m%12;
-  const q={type,ans:String(pc),item:{n:NOTES[pc]},m,opts:NATURAL.map(x=>({k:String(x),l:NOTES[x]})),prompt:'Name this note',sub:'Treble clef',ansName:NOTES[pc],
-   hint:'Lines from the bottom: E G B D F ("Every Good Boy Does Fine"). Spaces spell F A C E.'};
+ if(type==='st'){const S=stCfg(),clef=S.clef==='both'?pick(['treble','bass']):S.clef,lv=S.rng==='staff'?2:S.rng==='ledger'?3:P.lv.st,m=pick((clef==='bass'?STRB:STR)[lv-1]),pc=m%12,oc=Math.floor(m/12)-1;
+  const q={type,ans:String(pc),item:{n:NOTES[pc]},m,clef,tok:NOTES[pc]+oc,opts:NATURAL.map(x=>({k:String(x),l:NOTES[x]})),prompt:'Name this note',sub:clef==='bass'?'Bass clef':'Treble clef',ansName:NOTES[pc]+oc,
+   hint:stTrick(m,clef).txt,trick:S.tricks?stTrick(m,clef).html:''};
   q.play=()=>{tone(m,0,1.3,'piano');return 1400};return q}
  if(type==='lq'){const all=lessonQs(),x=force?all.find(z=>z.key===force)||pick(all):pick(all),keys=['a','b','c','d'].slice(0,x.q.o.length);
   const order=keys.map((k,i)=>({k,l:x.q.o[i]})).sort(()=>rand()-.5);
@@ -1168,7 +1180,7 @@ function nextQ(){if(G.done)return;
  if(isKb){$('kbwrap').innerHTML=kbKeys({lab:P.lv.kb===1?'white':null});if(q.kbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w'+(q.lt?':'+q.sp:'')]})}}$('gside').hidden=!isKb;
  if(q.mf)$('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:P.lv.mf>=3,click:true});
  else if(isFb)$('fbwrap').innerHTML=q.find?fbNeck({click:true}):q.nameDot?fbNeck({lab:null,marks:[[q.fret.s,q.fret.f]]}):neck({frets:12,marks:[[q.fret.s,q.fret.f]]});if(q.fbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=staffFig({clef:'treble',n:[q.tok+':w'+(q.lt?':'+q.sp:'')]})}$('gside').hidden=!(isKb||(type==='fb'&&q.find));
- if(isSt)$('staffwrap').innerHTML=staffSvg(q.m);
+ if(isSt)$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w']});
  $('fb').innerHTML='';$('next').hidden=true;
  const a=$('answers');a.className='answers'+(['pp','fb','st','gc'].includes(type)?' notes':'');
  a.innerHTML=G.q.opts.map(o=>`<button class="ans" data-k="${o.k}">${o.l}${o.s?`<small>${o.s}</small>`:''}</button>`).join('');
@@ -1186,14 +1198,14 @@ function answer(k){if(!G||G.ans||G.done)return;G.ans=true;const q=G.q,ok=k===q.a
  record(q.type,q.key||q.ans,ok);
  if(q.type==='fb'||q.type==='st')q.play();
  if(q.find){const F=fbCfg(),pcA=q.fbex?q.m%12:+q.ans,good=[];F.str.forEach(j=>{for(let f=0;f<=F.fr;f++){const mm=STRINGS[j]+f;if(q.fbex?mm===q.m:mm%12===pcA)good.push([j,f,NOTES[pcA],q.findAll&&!q.got.some(([a,b])=>a===j&&b===f)?'var(--gold)':'var(--good)'])}});G.fbrev=good.concat(ok||G.tap==null?[]:[[G.tap[0],G.tap[1],NOTES[(STRINGS[G.tap[0]]+G.tap[1])%12],'var(--bad)']]);$('fbwrap').innerHTML=fbNeck({marks:G.fbrev});if(q.fbex)$('staffwrap').innerHTML=staffFig({clef:'treble',n:[q.tok+':w:'+q.sp]})}
- if(q.type==='st')$('staffwrap').innerHTML=staffSvg(q.m,ok?'#1f8a4c':'#d0263f');
+ if(q.type==='st'){$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w:'+NOTES[q.m%12]]});if(q.trick)setTimeout(()=>{$('fb').insertAdjacentHTML('beforeend','<div class="trick">'+q.trick+'</div>')},0)}
  if(q.type==='gc')setTimeout(()=>{$('fb').insertAdjacentHTML('beforeend','<div style="margin-top:10px">'+chordPic(q.ans)+'</div>')},0);
  if(q.kbfind){const K=kbCfg(),from=K.from,oct=K.oct,all=[];if(q.kbex)all.push(q.m);else for(let m=from;m<=from+12*oct;m++)if(m%12===+q.ans)all.push(m);$('kbwrap').innerHTML=kbKeys({lab:'all',hl:all,bad:ok||G.tapm==null?[]:[G.tapm]});G.kbrev={hl:all,bad:ok||G.tapm==null?[]:[G.tapm]};if(q.kbex)$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w:'+q.sp+(Math.floor(q.m/12)-1)]})}
  if(q.mf){const sol=q.mel.map((m,k)=>{let pos=null;for(const j of q.strings){const f=m-STRINGS[j];if(f>=0&&f<=5){pos=[j,f];break}}return pos?[pos[0],pos[1],String(k+1),'var(--good)']:null}).filter(Boolean);
   $('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:true,marks:sol.concat(ok||G.tap==null?[]:[[G.tap[0],G.tap[1],'✗','var(--bad)']])});if(!ok)setTimeout(()=>q.play(),500)}
  if(ok){G.c++;G.combo++;P.maxCombo=Math.max(P.maxCombo,G.combo);const mult=Math.min(3,1+Math.floor((G.combo-1)/3)),pts=10*mult;G.score+=pts;G.xp+=pts;addXP(pts);
   $('fb').innerHTML=`<b style="color:var(--good)">${pick(['Nice!','Yes!','Spot on!','Nailed it!','Great ear!'])}</b> ${mult>1?'+'+pts+' with combo':'+'+pts}${q.noteName?`<br><span style="font:400 26px 'Lilita One',sans-serif;color:var(--gold)">It was ${q.noteName}</span>`:''}`;
-  save();hud();setTimeout(nextQ,G.mode==='speed'?500:q.noteName?2200:1100)}
+  save();hud();setTimeout(nextQ,G.mode==='speed'?500:q.trick?3200:q.noteName?2200:1100)}
  else{G.combo=0;if(G.mode==='daily')G.lives--;
   $('fb').innerHTML=`<b style="color:var(--bad)">It was ${q.ansName}.</b><br><span class="mut"></span>`;$('fb').querySelector('span').textContent=q.hint;
   save();hud();if(!['fb','st','lq','kb','mf'].includes(q.type))setTimeout(()=>playQ(false),400);
@@ -1205,7 +1217,7 @@ function endGame(){if(G.done)return;G.done=true;const m=G.mode;let best='';
  $('rtitle').textContent=m==='daily'?(G.lives>0?'Daily challenge cleared':'Out of hearts'):m==='speed'?'Time!':'Session done';
  $('rscore').textContent=m==='practice'?G.c+'/'+G.n:G.score;$('rbest').textContent=best;
  $('rgrid').innerHTML=[['Answered',G.n],['Correct',G.c],['Accuracy',G.n?Math.round(G.c/G.n*100)+'%':'0%'],['XP earned','+'+G.xp]].map(([a,b])=>`<div class="stat">${a} <span style="color:var(--gold)">${b}</span></div>`).join('');
- $('rset').hidden=!['kb','fb','pp','an'].includes(G.skill);show('results')}
+ $('rset').hidden=!['kb','fb','pp','an','st'].includes(G.skill);show('results')}
 $('answers').onclick=e=>{const b=e.target.closest('.ans');if(!b)return;if(G&&G.q&&G.q.findAll&&b.dataset.k==='done')return answer(G.q.got.length>=G.q.tgt.length?G.q.ans:'done');answer(b.dataset.k)};
 $('kbwrap').onclick=e=>{const h=e.target.closest('.hit');if(!h||!G||!G.q||!G.q.kbfind||G.ans)return;unlock();const m=+h.dataset.m;tone(m,0,1,'piano');G.tapm=m;answer(G.q.kbex?String(m):String(m%12))};
 const posOf=(pc,N)=>{const r=[];for(let j=0;j<6;j++)for(let f=0;f<=N;f++)if((STRINGS[j]+f)%12===pc)r.push([j,f]);return r};
@@ -1226,7 +1238,7 @@ $('quit').onclick=()=>{$('game').classList.remove('side');$('gside').textContent
 $('again').onclick=()=>startGame(G.mode,G.skill);
 $('rhome').onclick=()=>{show('home');tab('home')};
 $('rmore').onclick=()=>{show('home');tab('play')};
-$('rset').onclick=()=>{const k=G&&G.skill;if(k==='an')openAN();else if(k==='kb')openKB();else if(k==='fb')openFB();else if(k==='pp')openPP();else if(k==='rt'&&typeof openRhythm==='function')openRhythm();else{show('home');tab('play')}};
+$('rset').onclick=()=>{const k=G&&G.skill;if(k==='st')openST();else if(k==='an')openAN();else if(k==='kb')openKB();else if(k==='fb')openFB();else if(k==='pp')openPP();else if(k==='rt'&&typeof openRhythm==='function')openRhythm();else{show('home');tab('play')}};
 addEventListener('keydown',e=>{if(!$('modal').hidden&&e.key==='Escape'){$('modal').hidden=true;return}
  if(view!=='game'||!G)return;
  if(e.key===' '){e.preventDefault();if(G.q&&!['fb','st','lq','kb'].includes(G.q.type))playQ(false)}
@@ -1267,6 +1279,7 @@ $('gtms').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const k=
 
 /* ---------- home ---------- */
 const ICON={
+ st:'<svg viewBox="0 0 40 40"><path d="M3 10h34M3 16h34M3 22h34M3 28h34M3 34h34" stroke="var(--mut)" stroke-width="1.6"/><ellipse cx="25" cy="25" rx="6" ry="4.3" transform="rotate(-20 25 25)" fill="var(--gold)"/><path d="M30.4 23.6V5" stroke="var(--gold)" stroke-width="2.4"/><path d="M14 4c-5 4-5 9 0 12s5 9-1 13c-4 2-6-2-3-4" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round"/></svg>',
  an:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="var(--gold)"/><text x="20" y="27" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="20" fill="#241a00">A?</text></svg>',
  daily:'<svg viewBox="0 0 40 40"><rect x="4" y="7" width="32" height="29" rx="6" fill="var(--gold)"/><rect x="4" y="7" width="32" height="9" rx="4" fill="var(--acc)"/><path d="m14 26 4 4 9-9" stroke="#241a00" stroke-width="4" fill="none" stroke-linecap="round"/></svg>',
  speed:'<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="15" fill="var(--acc)"/><rect x="16" y="2" width="8" height="5" rx="2" fill="var(--acc)"/><path d="M20 22V12" stroke="#1b0b06" stroke-width="4" stroke-linecap="round"/></svg>',
@@ -1348,7 +1361,7 @@ function renderHome(){
  $('ppunl').textContent=(P.custom.pp?'Custom set on. ':P.lv.pp<12?`Next note: ${NOTES[PPORDER[P.lv.pp]]}. Recent ${pcn}/${ph.length}. `:'')+'Green is 80%+ right, gold is learning, coral needs work. A noise sweep plays before each note so you can\'t lean on the last one.';
  renderStats();
  $('badges').innerHTML=BADGES.map(([t,d,f])=>{const on=f();return `<div class="badge${on?'':' off'}"><svg viewBox="0 0 46 46"><path d="M14 2h18l-4 14H18z" fill="var(--acc)"/><circle cx="23" cy="28" r="15" fill="${on?'var(--gold)':'var(--p1)'}"/><path d="m23 19 2.6 5.4 5.9.6-4.4 4 1.2 5.8L23 32l-5.3 2.8 1.2-5.8-4.4-4 5.9-.6z" fill="${on?'#241a00':'var(--line)'}"/></svg><b>${t}</b>${d}</div>`}).join('')}
-$('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const x=MODES[+b.dataset.i];if(x.s==='pp')return openPP();if(x.s==='kb')return openKB();if(x.s==='an')return openAN();if(x.s==='fb')return openFB();if(x.m==='rhythm')return openRhythm();startGame(x.m,x.s)};
+$('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const x=MODES[+b.dataset.i];if(x.s==='pp')return openPP();if(x.s==='kb')return openKB();if(x.s==='an')return openAN();if(x.s==='st')return openST();if(x.s==='fb')return openFB();if(x.m==='rhythm')return openRhythm();startGame(x.m,x.s)};
 $('toolsel').onclick=e=>{const b=e.target.closest('[data-tool]');if(!b)return;const t=b.dataset.tool;if(t==='drive')return openDrive();if(t==='explore')return openExplore();if(t==='routine')return openRoutine();if(t==='tuner')return openTuner();if(t==='cheat')return openCheat();if(t==='fing')return openFS();if(t==='inst')return openInst();if(t==='songs')return openSongs();if(t==='metro')openMetro();else openChanges()};
 $('gosettings').onclick=()=>show('settings');
 addEventListener('scroll',()=>{const h=document.querySelector('.apphd');if(h)h.classList.toggle('mini',scrollY>12)},{passive:true});
@@ -1673,6 +1686,39 @@ $('ancard').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.ano){const o=P.ano=Object.assign({},P.ano),k=b.dataset.ano,v=b.dataset.v,A=anCfg();
   if(k==='t'||k==='snd'){const a=(k==='t'?A.t:A.snd).slice(),x=k==='t'?+v:v,i=a.indexOf(x);if(i>=0){if(a.length===1)return toast('Keep at least one');a.splice(i,1)}else a.push(x);o[k]=k==='t'?ANORDER.filter(n=>a.includes(n)):a}
   else if(k==='oct')o.oct=v;else if(k==='gap')o.gap=+v;save();renderAN()}};
+function stCfg(){const o=P.sto||{};return {clef:o.clef||'treble',rng:o.rng||'auto',tricks:o.tricks!==false}}
+function stTrick(m,clef){const LI=[0,0,1,1,2,3,3,4,4,5,5,6],L='CDEFGAB',d=(Math.floor(m/12)-1)*7+LI[m%12],base=clef==='bass'?18:30,pos=d-base,ln=L[LI[m%12]];
+ const W=clef==='bass'?{l:['Good','Boys','Do','Fine','Always'],s:['All','Cows','Eat','Grass'],ls:'Good Boys Do Fine Always',ss:'All Cows Eat Grass'}:{l:['Every','Good','Boy','Does','Fine'],s:['F','A','C','E'],ls:'Every Good Boy Does Fine',ss:'FACE'};
+ const hl=(arr,i,join)=>arr.map((w,k)=>k===i?`<b style="color:var(--gold)">${w}</b>`:w).join(join);
+ if(pos>=0&&pos<=8){if(pos%2===0){const i=pos/2;return {html:`<b>${ln}</b> is on line ${i+1} from the bottom: ${hl(W.l,i,' ')}`,txt:ln+' is on line '+(i+1)+' from the bottom: '+W.ls+'.'}}
+  const i=(pos-1)/2;return {html:`<b>${ln}</b> is in space ${i+1} from the bottom: ${clef==='bass'?hl(W.s,i,' '):'spells '+hl(W.s,i,'')}`,txt:ln+' is in space '+(i+1)+' from the bottom. The spaces '+(clef==='bass'?'are '+W.ss:'spell FACE')+'.'}}
+ if(m===60)return {html:`<b>Middle C</b> sits on one ledger line ${clef==='bass'?'above the bass':'below the treble'} staff. It's the same key either way.`,txt:'Middle C sits on one ledger line '+(clef==='bass'?'above the bass':'below the treble')+' staff.'};
+ const below=pos<0,edge=below?(clef==='bass'?'G':'E'):(clef==='bass'?'A':'F'),steps=below?-pos:pos-8,seq=[];let k=L.indexOf(edge);for(let i=0;i<=steps;i++){seq.push(L[((k+(below?-i:i))%7+7)%7])}
+ const t=`${below?'Below':'Above'} the staff: count ${below?'down':'up'} from the ${below?'bottom':'top'} line ${edge}: ${seq.join(' ')}.`;return {html:t.replace(/(\w)\.$/,'<b style="color:var(--gold)">$1</b>.'),txt:t}}
+function renderST(){const S=stCfg(),h=P.hist.st||[],hc=h.reduce((a,b)=>a+b,0),seg=(id,arr,cur)=>`<div class="dirs" style="margin:6px 0 14px">${arr.map(([v,l])=>`<button class="tog" data-sto="${id}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+ $('stcard').innerHTML=`<h2>Read notes on the staff</h2><p class="mut">Level ${P.lv.st} of 3: ${STL[P.lv.st-1]}. ${P.lv.st<3?'Recent '+hc+'/'+h.length+' (17 of 20 unlocks the next level).':''}</p>
+ <p style="margin:14px 0 0;font-weight:800">Clef</p>${seg('clef',[['treble','Treble'],['bass','Bass'],['both','Both']],S.clef)}
+ <p style="margin:0;font-weight:800">Range</p>${seg('rng',[['auto','My level'],['staff','Lines and spaces'],['ledger','With ledger lines']],S.rng)}
+ <p style="margin:0;font-weight:800">Memory tricks after each answer</p>${seg('tricks',[['1','Show'],['0','Hide']],S.tricks?1:0)}
+ <p style="margin:0;font-weight:800">Questions per round</p><div class="dirs qlim" style="margin:6px 0 14px">${qlimRow()}</div>
+ <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="stgo">Start</button><button class="btn2" id="streset">Reset Staff notes progress</button></div>`;
+ $('sttricks').innerHTML=`<h2 style="margin:0 0 8px">Memory tricks</h2>
+ <div class="trick"><b>Treble lines</b> (bottom to top) E G B D F: <b style="color:var(--gold)">E</b>very <b style="color:var(--gold)">G</b>ood <b style="color:var(--gold)">B</b>oy <b style="color:var(--gold)">D</b>oes <b style="color:var(--gold)">F</b>ine</div>
+ <div class="trick"><b>Treble spaces</b> F A C E: they spell <b style="color:var(--gold)">FACE</b></div>
+ <div class="trick"><b>Bass lines</b> G B D F A: <b style="color:var(--gold)">G</b>ood <b style="color:var(--gold)">B</b>oys <b style="color:var(--gold)">D</b>o <b style="color:var(--gold)">F</b>ine <b style="color:var(--gold)">A</b>lways</div>
+ <div class="trick"><b>Bass spaces</b> A C E G: <b style="color:var(--gold)">A</b>ll <b style="color:var(--gold)">C</b>ows <b style="color:var(--gold)">E</b>at <b style="color:var(--gold)">G</b>rass</div>
+ <h2 style="margin:16px 0 8px">Did you know?</h2><ul class="ndfacts">
+ <li>The treble clef is also called the <b>G clef</b>. Its curl wraps around the G line, the 2nd line up.</li>
+ <li>The bass clef is the <b>F clef</b>. Its two dots sit on either side of the F line, the 4th line up.</li>
+ <li><b>Middle C</b> sits on one ledger line below the treble staff or one above the bass staff. It's the same key on the piano.</li>
+ <li>Piano music uses both clefs joined together. This is called the <b>grand staff</b>: right hand on top, left hand below.</li>
+ <li>Guitar music uses the treble clef but sounds one octave lower than written.</li>
+ <li>Each line or space up is the next letter: A B C D E F G, then back to A.</li></ul>`}
+function openST(){renderST();show('ststart')}
+$('stcard').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='stgo')return startGame('practice','st');
+ if(b.id==='streset')return ask('Reset Staff notes progress?','This puts Staff notes back to level 1 and clears its recent answers. Your XP and other skills stay.',()=>{P.lv.st=1;P.hist.st=[];for(const k of Object.keys(P.stats))if(k.startsWith('st:'))delete P.stats[k];save();renderST();toast('Staff notes progress reset')});
+ if(b.dataset.sto){const o=P.sto=Object.assign({},P.sto),k=b.dataset.sto,v=b.dataset.v;if(k==='tricks')o.tricks=v==='1';else o[k]=v;save();renderST()}};
 function openKB(){renderKB();show('kbstart')}
 $('kbcard').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='kbgo')return startGame('practice','kb');
@@ -1889,7 +1935,7 @@ $('chbody').onclick=e=>{const t=e.target;
   const y=scrollY;renderChapter();scrollTo(0,y)}};
 function goTo(to){unlock();
  if(to==='tuner')return openTuner();if(to==='songs')return openSongs();if(to==='changes')return openChanges();if(to==='metro')return openMetro();if(to==='explore')return openExplore();if(to==='routine')return openRoutine();
- if(to==='pp')return openPP();if(to==='staffgame')return startGame('practice','st');if(to==='iv')return startGame('practice','iv');if(to==='cheat')return openCheat();
+ if(to==='pp')return openPP();if(to==='staffgame')return openST();if(to==='iv')return startGame('practice','iv');if(to==='cheat')return openCheat();
  if(to==='mictuner')return openMic();if(to.startsWith('fs:'))return openFS(to.slice(3))}
 function openMic(){if(ONGH)return openTuner('mic');if(MICURL){const a=document.createElement('a');a.href=MICURL;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();return}toast('The mic tuner page is still being set up. Use the tune-by-ear tuner for now.')}
 
