@@ -1061,8 +1061,8 @@ function makeQ(type,dirs,force){
   const order=keys.map((k,i)=>({k,l:x.q.o[i]})).sort(()=>rand()-.5);
   return {type,ans:'a',key:x.key,item:{n:x.q.o[0]},opts:order,prompt:x.q.q,sub:'From the lesson "'+x.les.t+'"',ansName:x.q.o[0],hint:x.q.why||'',play:()=>0,long:true}}
  const pl=pool('pp'),pc=force!=null?+force:pick(pl),oct=P.ppo&&P.ppo.length?pick(P.ppo)+1:pick([4,5,5,6]),m=oct*12+pc,timbre=pick(P.ppt&&P.ppt.length?P.ppt:['piano','guitar','organ']);
- const q={type:'pp',ans:String(pc),item:{n:NOTES[pc]},opts:pl.slice().sort((a,b)=>a-b).map(x=>({k:String(x),l:NOTES[x]})),prompt:'Which note is this?',sub:'No reference. Trust your memory.',
-  ansName:NOTES[pc],sayQ:'Perfect pitch. Name this note.',sayA:'That was '+SAYN[pc]+'.',hint:'Hum it back to lock it in.'};
+ const q={type:'pp',ans:String(pc),noteName:NOTES[pc]+(oct-1),item:{n:NOTES[pc]},opts:pl.slice().sort((a,b)=>a-b).map(x=>({k:String(x),l:NOTES[x]})),prompt:'Which note is this?',sub:'No reference. Trust your memory.',
+  ansName:NOTES[pc]+(oct-1),sayQ:'Perfect pitch. Name this note.',sayA:'That was '+SAYN[pc]+'.',hint:'Hum it back to lock it in.'};
  q.play=()=>{tone(m,0,1.4,timbre);return 1700};q.first=()=>{const w=wash();setTimeout(()=>q.play(),w);return w+1700};return q}
 function neck(o){const N=o.frets||12,TW=N<=3?300:N<=5?400:N<=7?500:640,NL=TW-88,W=NL/N,x=i=>44+i*W,y=j=>22+j*26,mid=f=>f?x(f)-W/2:22;let t=`<svg viewBox="0 0 ${TW} 196" role="img" aria-label="Guitar neck"${N>5?' class="wide"':''}>`;const DIM=o.dim||[];
  t+=`<rect x="44" y="10" width="${NL}" height="154" rx="6" fill="#5a3a22"/>`;
