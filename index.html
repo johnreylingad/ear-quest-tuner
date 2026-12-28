@@ -657,7 +657,7 @@ body{padding-top:env(safe-area-inset-top)}
       <div class="fsctl">
         <label class="mut" for="fsbpm">Tempo: <b id="fsbpmv" style="color:var(--ink)">60</b> BPM</label>
         <input type="range" id="fsbpm" min="40" max="160" step="1" value="60">
-        <div class="row"><button class="btn" id="fsgo">Start</button><button class="tog" id="fsclick" aria-pressed="true">Metronome click</button><button class="tog" id="fsshowc" aria-pressed="true">Chord pictures</button></div>
+        <div class="row"><button class="btn" id="fsgo">Start</button><button class="tog" id="fsclick" aria-pressed="true">Metronome click</button><button class="tog" id="fssnd" aria-pressed="true">Guitar sound</button><button class="tog" id="fsshowc" aria-pressed="true">Chord pictures</button></div>
         <div class="row"><button class="btn2" id="fsclean">It was clean: +5 BPM</button><button class="btn2" id="fsdone">Mark this stage done</button></div>
         <div class="row"><button class="btn" id="fstimer" style="background:var(--good);color:#0b2a17">Start 10-minute fingerstyle practice</button><button class="btn2" id="fsread">Read the chapter</button></div>
       </div>
@@ -2071,20 +2071,21 @@ function renderFS(){const id=FSP.id,ex=FSX[id],st=fsEx(id),si=FSORDER.indexOf(id
  $('fstitle').textContent=ex.t;
  $('fsinfo').textContent=`Goal ${ex.bpm[1]} BPM. ${st.best?'Best clean: '+st.best+' BPM.':'Start slow. Tap "It was clean" when you play it through without mistakes.'} ${ex.ts===3?'Counted in 3.':''}`;
  $('fschords').innerHTML=(ex.chords&&$('fsshowc').getAttribute('aria-pressed')==='true')?ex.chords.map(c=>chordPic(c,false,'guitar')).join(''):'';$('fschords').hidden=!$('fschords').innerHTML;
- $('fstab').innerHTML=fsTab(id);$('fsbpm').value=st.bpm;$('fsbpmv').textContent=st.bpm;$('fsgo').textContent=FSP.on?'Stop':'Start';
+ $('fstab').innerHTML=fsTab(id);$('fsbpm').value=st.bpm;$('fsbpmv').textContent=st.bpm;$('fsgo').textContent=FSP.on?'Stop':'Start';$('fssnd').setAttribute('aria-pressed',!P.fsMute);
  $('fsdone').hidden=si!==P.fs.stage||si>=11&&P.fs.stage>11}
 function fsHi(i){$('fstab').querySelectorAll('.fsc rect:first-child').forEach((r,k)=>r.setAttribute('fill',k===i?'var(--gold)':'transparent'));const g=$('fstab').querySelectorAll('.fsc')[i];if(g){const w=$('fstab'),bb=g.getBBox(),x=bb.x;if(x<w.scrollLeft+20||x>w.scrollLeft+w.clientWidth-80)w.scrollLeft=Math.max(0,x-40)}}
 function fsStart(){unlock();FSP.on=true;const run=++FSP.run,id=FSP.id,ex=FSX[id],ts=ex.ts||4;
  const spb=60/fsEx(id).bpm;for(let b=0;b<ts;b++)click(ctx.currentTime+.1+b*spb,b===0);
  setTimeout(()=>fsPass(run),(ts*spb+.1)*1000-60);$('fsgo').textContent='Stop'}
 function fsPass(run){if(run!==FSP.run||!FSP.on)return;const id=FSP.id,ex=FSX[id],spe=60/fsEx(id).bpm/2,steps=fsSteps(id),clk=$('fsclick').getAttribute('aria-pressed')==='true';let t=.02,pos=0;
- steps.forEach((st,i)=>{fsSound(st,t,spe);if(clk){for(let q=Math.ceil(pos/2)*2;q<pos+st.d;q+=2)click(ctx.currentTime+t+(q-pos)*spe,q%((ex.ts||4)*2)===0)}
+ const snd=!P.fsMute;steps.forEach((st,i)=>{if(snd)fsSound(st,t,spe);if(clk){for(let q=Math.ceil(pos/2)*2;q<pos+st.d;q+=2)click(ctx.currentTime+t+(q-pos)*spe,q%((ex.ts||4)*2)===0)}
   setTimeout(()=>{if(run===FSP.run)fsHi(i)},t*1000);t+=st.d*spe;pos+=st.d});
  setTimeout(()=>fsPass(run),t*1000-20)}
 function fsStop(){FSP.on=false;FSP.run++;if($('fsgo'))$('fsgo').textContent='Start';if(typeof hush==='function')hush()}
 $('fsgo').onclick=()=>FSP.on?fsStop():fsStart();
 $('fspick').onclick=e=>{const b=e.target.closest('[data-fs]');if(!b)return;const was=FSP.on;fsStop();FSP.id=b.dataset.fs;renderFS();if(was)fsStart()};
 $('fsbpm').oninput=e=>{fsEx(FSP.id).bpm=+e.target.value;$('fsbpmv').textContent=e.target.value;save()};
+$('fssnd').onclick=e=>{P.fsMute=!P.fsMute;save();e.currentTarget.setAttribute('aria-pressed',!P.fsMute);toast(P.fsMute?'Guitar sound off. Just the click and the moving tab.':'Guitar sound on')};
 $('fsclick').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
 $('fsshowc').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');renderFS()};
 $('fsclean').onclick=()=>{const st=fsEx(FSP.id),ex=FSX[FSP.id];st.best=Math.max(st.best,st.bpm);addXP(5);
