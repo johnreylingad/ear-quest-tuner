@@ -1029,11 +1029,11 @@ const STRINGS=[64,59,55,50,45,40]; /* high E at top */
 function makeQ(type,dirs,force){
  if(type==='an'){const A=anCfg(),tg=A.t,yes=rand()<(tg.length>1?.6:.5);let pc;
   if(yes)pc=pick(tg);else{const others=NOTES.map((_,i)=>i).filter(i=>!tg.includes(i)),near=others.filter(i=>tg.some(t=>Math.min((i-t+12)%12,(t-i+12)%12)<=2));pc=rand()<.5&&near.length?pick(near):pick(others)}
-  const oct=A.oct==='4'?4:pick([3,4,5]),m=(oct+1)*12+pc,timbre=pick(A.snd),one=tg.length===1;
-  const nm=i=>NOTES[i]+(A.oct==='4'?'4':'');
+  const oct=pick(A.oct),m=(oct+1)*12+pc,timbre=pick(A.snd),one=tg.length===1;
+  const nm=i=>NOTES[i]+(A.oct.length===1?A.oct[0]:'');
   const opts=tg.map(x=>({k:String(x),l:nm(x)})).concat([{k:'no',l:one?'Not '+NOTES[tg[0]]:'Neither'}]);
   const ans=tg.includes(pc)?String(pc):'no';
-  const q={type,ans,key:String(pc),noteName:NOTES[pc]+oct,item:{n:NOTES[pc]},opts,prompt:one?'Is this '+nm(tg[0])+'?':'Is this '+tg.map(nm).join(', ')+' or neither?',sub:'No reference note. Trust your memory.',ansName:(ans==='no'?(one?'not '+NOTES[tg[0]]:'neither')+' (it was '+NOTES[pc]+(oct===4?'4':oct)+')':NOTES[pc]+oct),
+  const q={type,ans,key:String(pc),noteName:NOTES[pc]+oct,item:{n:NOTES[pc]},opts,prompt:one?'Is this '+nm(tg[0])+'?':'Is this '+tg.map(nm).join(', ')+' or neither?',sub:'No reference note. Trust your memory.',ansName:(ans==='no'?(one?'not '+NOTES[tg[0]]:'neither')+' (it was '+NOTES[pc]+oct+')':NOTES[pc]+oct),
    hint:'Tap the pick to hear it again. Then play '+nm(tg[0])+' in your head and compare.'};
   q.seen=()=>{const n=[spell1(m)];n[0].role='root';return {notes:n,title:n[0].name+oct+' on the piano, staff and guitar',sub:'',timbre}};
   q.play=()=>{tone(m,0,1.4,timbre);return 1700};
@@ -1444,7 +1444,7 @@ async function say(text,el){if(el!==false)$('dnote').textContent=text;
  await synth(text)}
 var VOL=(()=>{try{return Object.assign({v:.64,x:null,y:null,m:false},JSON.parse(localStorage['earquest.vol']||'{}'))}catch(e){return{v:.64,x:null,y:null,m:false}}})();
 function volGain(){return VOL.m?0:.8*Math.pow(VOL.v/.64,1.6)}
-function volSet(){try{localStorage['earquest.vol']=JSON.stringify(VOL)}catch(e){}if(master)master.gain.setTargetAtTime(volGain(),ctx.currentTime,.03);const b=document.getElementById('volfab');if(b){b.innerHTML=volIcon();b.style.left=(VOL.x??(innerWidth-58))+'px';b.style.top=Math.min(VOL.y??(innerHeight*.42),innerHeight-(innerWidth<820?150:60))+'px'}const r=document.getElementById('volr');if(r)r.value=Math.round(VOL.v*100);const t=document.getElementById('volt');if(t)t.textContent=VOL.m?'Muted':Math.round(VOL.v*100)+'%';const mu=document.getElementById('volm');if(mu)mu.textContent=VOL.m?'Unmute':'Mute'}
+function volSet(){try{localStorage['earquest.vol']=JSON.stringify(VOL)}catch(e){}if(master)master.gain.setTargetAtTime(volGain(),ctx.currentTime,.03);const b=document.getElementById('volfab');if(b){b.innerHTML=volIcon();b.style.left=(VOL.x??(innerWidth-58))+'px';b.style.top=Math.max(44,Math.min(VOL.y??(innerHeight*.42),innerHeight-(innerWidth<820?150:60)))+'px'}const r=document.getElementById('volr');if(r)r.value=Math.round(VOL.v*100);const t=document.getElementById('volt');if(t)t.textContent=VOL.m?'Muted':Math.round(VOL.v*100)+'%';const mu=document.getElementById('volm');if(mu)mu.textContent=VOL.m?'Unmute':'Mute'}
 function volIcon(){const w=VOL.m||VOL.v===0?'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>':(VOL.v>.05?'<path d="M16 9.5a4 4 0 010 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>':'')+(VOL.v>.5?'<path d="M18.5 7a7.5 7.5 0 010 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>':'');return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>'+w+'</svg>'}
 (function volInit(){const b=document.createElement('button');b.id='volfab';b.setAttribute('aria-label','Volume');document.body.appendChild(b);
  const pnl=document.createElement('div');pnl.id='volp';pnl.hidden=true;pnl.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Volume</b><span id="volt" class="mut"></span></div><input type="range" id="volr" min="0" max="100" step="1" aria-label="Volume"><div style="display:flex;gap:8px;margin-top:10px"><button class="btn2" id="volm" style="flex:1"></button><button class="btn2" id="volx" style="flex:1">Done</button></div><p class="mut" style="font-size:12px;margin:8px 0 0">Drag the speaker button to move it.</p>';document.body.appendChild(pnl);
@@ -1858,25 +1858,25 @@ $('tracks').addEventListener('click',e=>{const t=e.target.closest('button');if(!
  if(t.id==='tkpp'&&TK.cur)return tkPlay(TK.cur);if(t.id==='tkback'&&TK.au)TK.au.currentTime=Math.max(0,TK.au.currentTime-15);if(t.id==='tkfwd'&&TK.au)TK.au.currentTime+=15;
  if(t.id==='tkadd'){const v=Math.round(+$('tkin').value);if(!(v>=0&&v<=24)||$('tkin').value==='')return toast('Enter a number from 0 to 24');P.carsc=(P.carsc||[]).concat({d:day(),s:v});save();tkRenderScore();toast('Score saved')}});
 $('tracks').addEventListener('input',e=>{if(e.target.id==='tkseek'&&TK.au){e.target._drag=true;TK.au.currentTime=+e.target.value;setTimeout(()=>e.target._drag=false,300)}});
-function anCfg(){const o=P.ano||{};return {t:o.t&&o.t.length?o.t:[9],oct:o.oct||'4',gap:o.gap==null?5:o.gap,snd:o.snd&&o.snd.length?o.snd:['piano']}}
+function anCfg(){const o=P.ano||{};return {t:o.t&&o.t.length?o.t:[9],oct:Array.isArray(o.oct)&&o.oct.length?o.oct:o.oct==='any'?[3,4,5]:[4],gap:o.gap==null?5:o.gap,snd:o.snd&&o.snd.length?o.snd:['piano']}}
 const ANORDER=[9,0,4,7,2,5,11];
 function renderAN(){const o=P.ano||{},A=anCfg(),seg=(id,arr,cur)=>`<div class="dirs" style="margin:6px 0 14px">${arr.map(([v,l])=>`<button class="tog" data-ano="${id}" data-v="${v}" aria-pressed="${Array.isArray(cur)?cur.map(String).includes(String(v)):String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
  const st=A.t.map(t=>{const s=P.stats['an:'+t]||[0,0];return NOTES[t]+': '+(s[0]?Math.round(s[1]/s[0]*100)+'% of '+s[0]:'new')}).join(' · ');
  const nx=ANORDER.find(x=>!A.t.includes(x));
  $('ancard').innerHTML=`<h2>A or not A?</h2><p class="mut">One note plays with no reference. Say whether it's your target note. This builds pitch memory, one note at a time, and it's silent on your side.</p><p class="mut" style="margin-top:8px">When you're right about 9 in 10 times, add the next note${nx!=null?' ('+NOTES[nx]+')':''}.</p><p style="margin:6px 0 0;font-weight:700">${st}</p>
  <p style="margin:14px 0 0;font-weight:800">Target notes</p>${seg('t',ANORDER.map(i=>[i,NOTES[i]]),A.t)}
- <p style="margin:0;font-weight:800">Octave</p>${seg('oct',[['4','Only octave 4 (A4 = 440 Hz)'],['any','Any octave']],A.oct)}
+ <p style="margin:0;font-weight:800">Octave</p>${seg('oct',[1,2,3,4,5,6,7].map(n=>[n,'Octave '+n]),A.oct)}<p class="mut" style="margin:-6px 0 14px">Pick one or more. A4 is 440 Hz, A3 is the A below it, and the open 5th string on a guitar is A2.</p>
  <p style="margin:0;font-weight:800">Gap between notes</p>${seg('gap',[[0,'None'],[5,'5 s'],[15,'15 s'],[30,'30 s']],A.gap)}<p class="mut" style="margin:-6px 0 14px">A short noise also plays before each note, so the last one doesn't help.</p>
  <p style="margin:0;font-weight:800">Sound</p>${seg('snd',[['piano','Piano'],['guitar','Guitar'],['organ','Organ']],A.snd)}
  <p style="margin:0;font-weight:800">Questions per round</p><div class="dirs qlim" style="margin:6px 0 14px">${qlimRow()}</div>
- <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="ango">Start</button><button class="btn2" id="anhear">Hear ${NOTES[A.t[0]]}4</button></div>`}
+ <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="ango">Start</button><button class="btn2" id="anhear">Hear ${NOTES[A.t[0]]}${A.oct.includes(4)?4:A.oct[0]}</button></div>`}
 function openAN(){renderAN();show('anstart')}
 $('ancard').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='ango')return startGame('practice','an');
- if(b.id==='anhear'){unlock();tone(60+anCfg().t[0],0,1.6,anCfg().snd[0]);return}
+ if(b.id==='anhear'){unlock();const A=anCfg(),o=A.oct.includes(4)?4:A.oct[0];tone((o+1)*12+A.t[0],0,1.6,A.snd[0]);return}
  if(b.dataset.ano){const o=P.ano=Object.assign({},P.ano),k=b.dataset.ano,v=b.dataset.v,A=anCfg();
   if(k==='t'||k==='snd'){const a=(k==='t'?A.t:A.snd).slice(),x=k==='t'?+v:v,i=a.indexOf(x);if(i>=0){if(a.length===1)return toast('Keep at least one');a.splice(i,1)}else a.push(x);o[k]=k==='t'?ANORDER.filter(n=>a.includes(n)):a}
-  else if(k==='oct')o.oct=v;else if(k==='gap')o.gap=+v;save();renderAN()}};
+  else if(k==='oct'){const a=A.oct.slice(),x=+v,i=a.indexOf(x);if(i>=0){if(a.length===1)return toast('Keep at least one octave');a.splice(i,1)}else a.push(x);o.oct=a.sort((p,q)=>p-q)}else if(k==='gap')o.gap=+v;save();renderAN()}};
 function stCfg(){const o=P.sto||{};return {clef:o.clef||'treble',rng:o.rng||'auto',tricks:o.tricks!==false}}
 function stTrick(m,clef){const LI=[0,0,1,1,2,3,3,4,4,5,5,6],L='CDEFGAB',d=(Math.floor(m/12)-1)*7+LI[m%12],base=clef==='bass'?18:30,pos=d-base,ln=L[LI[m%12]];
  const W=clef==='bass'?{l:['Good','Boys','Do','Fine','Always'],s:['All','Cows','Eat','Grass'],ls:'Good Boys Do Fine Always',ss:'All Cows Eat Grass'}:{l:['Every','Good','Boy','Does','Fine'],s:['F','A','C','E'],ls:'Every Good Boy Does Fine',ss:'FACE'};
