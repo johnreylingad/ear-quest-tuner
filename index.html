@@ -718,6 +718,7 @@ body{padding-top:env(safe-area-inset-top)}
   <section class="band">
     <div class="wrap">
       <div class="top" style="margin-bottom:12px"><button class="back" data-home>Back</button><h3>Car tracks</h3></div>
+      <div class="card" id="tkacard" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button class="btn" id="tka" aria-pressed="false" style="min-width:150px">Play A</button><span class="mut" style="flex:1;min-width:180px">Holds a soft A (A3 with A4 above) until you tap again. Use it parked, to check your hum.</span></div>
       <div class="card" id="tkplayer"></div>
       <div id="tklist" style="margin-top:14px"></div>
       <div class="card" id="tkscore" style="margin-top:14px"></div>
@@ -1153,7 +1154,7 @@ function beatsHtml(rows){return `<div class="brow bhead"><span></span><span clas
 /* ---------- game ---------- */
 const $=id=>document.getElementById(id);
 let G=null,view='home';
-function show(v){if(view==='tuner'&&v!=='tuner'){const f=document.querySelector('#tubody iframe');if(f){f.remove();window.EQMIC=false}}if(v!==view&&typeof cutSound==='function')cutSound();view=v;if(v!=='game'&&typeof micStop==='function')micStop();document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));scrollTo(0,0);if(v==='home')renderHome();if(v==='settings')renderSettings();if(v!=='metro')metroStop();if(v!=='songs'&&typeof songStop==='function')songStop();if(v!=='fsplay'&&typeof fsStop==='function'){fsStop();fsTimerStop()}if(v!=='inst'&&typeof imStop==='function'){imStop();IN.side=false;$('inst').classList.remove('side')}if(v!=='tuner'&&typeof tuStop==='function'){tuStop();const fr=document.querySelector('#tubody iframe');if(fr)fr.remove()}rpill()}
+function show(v){if(view==='tracks'&&v!=='tracks'&&typeof tkAStop==='function')tkAStop();if(view==='tuner'&&v!=='tuner'){const f=document.querySelector('#tubody iframe');if(f){f.remove();window.EQMIC=false}}if(v!==view&&typeof cutSound==='function')cutSound();view=v;if(v!=='game'&&typeof micStop==='function')micStop();document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));scrollTo(0,0);if(v==='home')renderHome();if(v==='settings')renderSettings();if(v!=='metro')metroStop();if(v!=='songs'&&typeof songStop==='function')songStop();if(v!=='fsplay'&&typeof fsStop==='function'){fsStop();fsTimerStop()}if(v!=='inst'&&typeof imStop==='function'){imStop();IN.side=false;$('inst').classList.remove('side')}if(v!=='tuner'&&typeof tuStop==='function'){tuStop();const fr=document.querySelector('#tubody iframe');if(fr)fr.remove()}rpill()}
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>show('home'));
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200)}
 function ask(title,text,ok){$('mtitle').textContent=title;$('mtext').textContent=text;$('modal').hidden=false;$('mno').focus();$('mok').onclick=()=>{$('modal').hidden=true;ok()};$('mno').onclick=()=>$('modal').hidden=true}
@@ -1724,7 +1725,9 @@ function tkRenderScore(){const L=(P.carsc||[]).slice(-6).reverse(),last=L[0];
  $('tkscore').innerHTML=`<h2 style="margin:0 0 4px">A or not A? scores</h2><p class="mut" style="margin:0 0 8px">After you park, enter how many of the 24 you got right on an evening track. At about 22 of 24 two days running, you're ready to add C.</p>
  <div class="row" style="gap:8px;justify-content:flex-start;flex-wrap:wrap;margin:0"><input id="tkin" type="number" min="0" max="24" inputmode="numeric" placeholder="0 to 24" style="width:110px;min-height:44px;border-radius:12px;background:var(--p1);color:var(--ink);border:2px solid var(--line);padding:0 10px;font:700 16px Nunito,sans-serif"><button class="btn" id="tkadd">Save score</button></div>
  ${L.length?`<ul style="margin:10px 0 0;padding-left:18px">${L.map(x=>`<li>${x.d}: <b>${x.s}/24</b> (${Math.round(x.s/24*100)}%)</li>`).join('')}</ul>`:''}${L.length>=2&&L[0].s>=22&&L[1].s>=22?'<p style="color:var(--good);font-weight:800;margin:8px 0 0">Two strong days in a row. Time to add C!</p>':''}`}
-function openTracks(){tkSavedCheck().then(()=>tkRenderList());tkRenderPlayer();tkRenderList();tkRenderScore();show('tracks')}
+function tkAStop(){if(TK.aStop){TK.aStop.forEach(f=>f());TK.aStop=null}const b=$('tka');if(b){b.textContent='Play A';b.setAttribute('aria-pressed','false')}}
+$('tka').onclick=()=>{if(TK.aStop)return tkAStop();unlock();TK.aStop=[drone(57,'voice',.09),drone(69,'voice',.06)];$('tka').textContent='Stop A';$('tka').setAttribute('aria-pressed','true')};
+function openTracks(){tkAStop();tkSavedCheck().then(()=>tkRenderList());tkRenderPlayer();tkRenderList();tkRenderScore();show('tracks')}
 $('tracks').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.tk)return tkPlay(t.dataset.tk);if(t.dataset.tksave)return tkSave(t.dataset.tksave);
  if(t.id==='tksaveall'){(async()=>{for(const x of TRK)if(!TK.saved[x[0]])await tkSave(x[0]);toast('All tracks saved for offline')})();return}
@@ -1887,7 +1890,7 @@ $('sopts').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 /* ---------- tuner (by ear) ---------- */
 const TU={tab:'guitar',m:null,stop:null,steady:true,run:0,note:9,oct:4};
 const GSTR=[[40,'E','6, thickest'],[45,'A','5'],[50,'D','4'],[55,'G','3'],[59,'B','2'],[64,'E','1, thinnest']];
-function drone(m,timbre){unlock();const t=ctx.currentTime,g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.08);g.connect(master);
+function drone(m,timbre,vol){unlock();const t=ctx.currentTime,g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.22,t+.08);g.connect(master);
  const parts=timbre==='voice'?[[1,1],[2,.3],[3,.1]]:[[1,1],[2,.45],[3,.25],[4,.12]],os=parts.map(([h,a])=>{const o=ctx.createOscillator();o.frequency.value=hz(m)*h;const og=ctx.createGain();og.gain.value=a/parts.length*2;o.connect(og);og.connect(g);o.start();return o});
  return()=>{const n=ctx.currentTime;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value,n);g.gain.linearRampToValueAtTime(0,n+.12);os.forEach(o=>o.stop(n+.2))}}
 function tuStop(){TU.run++;if(TU.stop){TU.stop();TU.stop=null}TU.m=null;hush()}
