@@ -1637,11 +1637,12 @@ function micYin(b,sr){const N=b.length,W=N>>1,d=new Float32Array(W);let rms=0;fo
  const a=d[tau-1],bb=d[tau],c=d[tau+1]||bb,den=a+c-2*bb,sh=den?(a-c)/(2*den):0;return {f:sr/(tau+sh),rms,clar:1-bb}}
 async function micStart(){if(MIC.on)return true;unlock();window.EQMIC=true;const C={audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}},rec=()=>{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}};rec();
  try{try{MIC.stream=await navigator.mediaDevices.getUserMedia(C)}catch(e){if(e.name==='NotAllowedError')throw e;await sleep(300);rec();MIC.stream=await navigator.mediaDevices.getUserMedia(C)}}catch(e){window.EQMIC=false;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(x){}toast(e.name==='NotAllowedError'?'The mic was blocked. Allow it in your browser settings, then try again.':'Could not start the mic.');return false}
- const src=ctx.createMediaStreamSource(MIC.stream),hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=65;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;
- MIC.an=ctx.createAnalyser();MIC.an.fftSize=4096;MIC.buf=new Float32Array(4096);MIC.ds=new Float32Array(2048);src.connect(hp);hp.connect(lp);lp.connect(MIC.an);MIC.src=src;
+ const AC=window.AudioContext||window.webkitAudioContext,X=MIC.ctx=new AC();try{await X.resume()}catch(e){}
+ const src=X.createMediaStreamSource(MIC.stream),hp=X.createBiquadFilter();hp.type='highpass';hp.frequency.value=65;const lp=X.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;
+ MIC.an=X.createAnalyser();const z=X.createGain();z.gain.value=0;MIC.an.connect(z);z.connect(X.destination);MIC.an.fftSize=4096;MIC.buf=new Float32Array(4096);MIC.ds=new Float32Array(2048);src.connect(hp);hp.connect(lp);lp.connect(MIC.an);MIC.src=src;
  MIC.on=true;MIC.hold=null;MIC.used=null;MIC.t=setInterval(micTick,40);$('micbar').hidden=false;return true}
-function micStop(){if(!MIC.on)return;MIC.on=false;window.EQMIC=false;clearInterval(MIC.t);try{MIC.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{MIC.src.disconnect()}catch(e){}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const mb=$('micbar');if(mb)mb.hidden=true}
-function micTick(){if(!MIC.on)return;MIC.an.getFloatTimeDomainData(MIC.buf);let x=MIC.buf,sr=ctx.sampleRate;if(sr>32000){for(let i=0;i<2048;i++)MIC.ds[i]=(MIC.buf[2*i]+MIC.buf[2*i+1])*.5;x=MIC.ds;sr/=2}
+function micStop(){if(!MIC.on)return;MIC.on=false;window.EQMIC=false;clearInterval(MIC.t);try{MIC.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{MIC.src.disconnect()}catch(e){}try{MIC.ctx.close()}catch(e){}MIC.ctx=null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const mb=$('micbar');if(mb)mb.hidden=true}
+function micTick(){if(!MIC.on)return;if(MIC.ctx.state!=='running')MIC.ctx.resume().catch(()=>{});MIC.an.getFloatTimeDomainData(MIC.buf);let x=MIC.buf,sr=MIC.ctx.sampleRate;if(sr>32000){for(let i=0;i<2048;i++)MIC.ds[i]=(MIC.buf[2*i]+MIC.buf[2*i+1])*.5;x=MIC.ds;sr/=2}
  const r=micYin(x,sr),now=performance.now();$('miclvl').style.width=Math.min(100,Math.sqrt(r.rms)*400)+'%';
  if(!r.f||r.clar<.65){if(MIC.hold&&now-MIC.hold.last>250){MIC.hold=null;MIC.used=null}return}
  const mf=69+12*Math.log2(r.f/440),m=Math.round(mf);if(Math.abs(mf-m)>.4)return;

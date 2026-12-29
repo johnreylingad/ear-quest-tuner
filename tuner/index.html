@@ -126,9 +126,10 @@ function sess(t){const ws=[window];try{if(window.parent&&window.parent!==window)
 async function getMic(){const c={audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}};sess('rec');
  try{return await navigator.mediaDevices.getUserMedia(c)}catch(e){if(e.name==='NotAllowedError')throw e;await new Promise(r=>setTimeout(r,300));sess('rec');return await navigator.mediaDevices.getUserMedia(c)}}
 async function start(){$('err').hidden=true;
- try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
-  stream=await getMic();try{await ctx.resume()}catch(e){}
-  const src=ctx.createMediaStreamSource(stream);an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=65;hp.Q.value=.7;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;lp.Q.value=.5;src.connect(hp);hp.connect(lp);lp.connect(an);
+ try{stream=await getMic();
+  /* iPhone: a context made before the mic opened can receive only silence, so start a fresh one now */
+  try{if(ctx)ctx.close()}catch(e){}ctx=new (window.AudioContext||window.webkitAudioContext)();try{await ctx.resume()}catch(e){}zeroSince=0;
+  const src=ctx.createMediaStreamSource(stream);an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=65;hp.Q.value=.7;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;lp.Q.value=.5;src.connect(hp);hp.connect(lp);lp.connect(an);const z=ctx.createGain();z.gain.value=0;an.connect(z);z.connect(ctx.destination);
   running=true;$('start').textContent='Stop';$('hz').textContent='Listening…';
   try{lock=await navigator.wakeLock.request('screen')}catch(e){}
   loop()}
@@ -139,12 +140,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)st
 
 function setNeedle(c,show){const a=Math.max(-50,Math.min(50,c))*1.6;$('needle').setAttribute('transform',`rotate(${a} 150 140)`);$('needle').style.opacity=show?1:.3}
 let outN=0,last=0,lastRun=0,ds=null,cEma=null,cKey=null,cand=-1,candN=0,good=0;
-let quietUntil=0;
+let quietUntil=0,zeroSince=0;
 function loop(){if(!running)return;requestAnimationFrame(loop);const now=performance.now();if(now-lastRun<40)return;lastRun=now;if(ctx.state!=='running')ctx.resume().catch(()=>{});
  if(now<quietUntil){hist=[];good=0;$('hint').textContent='Listen…';$('hint').className='hint';return}
  an.getFloatTimeDomainData(buf);let x=buf,sr=ctx.sampleRate;
  if(sr>32000){if(!ds||ds.length!==buf.length/2)ds=new Float32Array(buf.length/2);for(let i=0;i<ds.length;i++)ds[i]=(buf[2*i]+buf[2*i+1])*.5;x=ds;sr/=2}
  const r=yin(x,sr);$('lvl').style.width=Math.min(100,Math.sqrt(r.rms)*400)+'%';
+ if(r.rms===0){if(!zeroSince)zeroSince=now;else if(now-zeroSince>3000){$('hz').textContent='No sound is coming from the mic. Tap Stop, then Start again.';$('hint').textContent='Audio '+ctx.state+', '+ctx.sampleRate+' Hz';}}else zeroSince=0;
  if(r.f&&r.clar>0.65){let f=r.f;
   if(hist.length){const med=hist.slice().sort((a,b)=>a-b)[hist.length>>1],q=f/med;
    if(Math.abs(q-2)<.06)f/=2;else if(Math.abs(q-3)<.09)f/=3;else if(Math.abs(q-.5)<.03)f*=2;else if(Math.abs(q-1/3)<.02)f*=3;
@@ -180,7 +182,7 @@ $('voct').onclick=()=>{V.hi=!V.hi;$('voct').setAttribute('aria-pressed',V.hi);vP
 const vTarget=()=>vRange()[0]+V.t;
 function vPlay(){pluck(vTarget(),1.6);quietUntil=performance.now()+1900;V.hold=0}
 $('vplay').onclick=vPlay;
-$('vgame').onclick=()=>{V.game={n:0,score:0};V.t=Math.floor(Math.random()*12);renderPick();$('vmsg').textContent='Note 1 of 10: listen, then sing it.';if(!running)start();vPlay()};
+$('vgame').onclick=()=>{V.game={n:0,score:0};V.t=Math.floor(Math.random()*12);renderPick();$('vmsg').textContent='Note 1 of 10: listen, then sing it.';if(!running)start().then(vPlay);else vPlay()};
 let vLast=0;
 function vCheck(m){const tm=vTarget();let c=(m-tm)*100;c=((c%1200)+1800)%1200-600;const now=performance.now(),dt=vLast?Math.min(100,now-vLast):16;vLast=now;
  if(Math.abs(c)<25)V.hold+=dt;else V.hold=Math.max(0,V.hold-dt*.5);$('vprog').style.width=Math.min(100,V.hold/15)+'%';
