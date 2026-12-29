@@ -719,6 +719,7 @@ body{padding-top:env(safe-area-inset-top)}
     <div class="wrap">
       <div class="top" style="margin-bottom:12px"><button class="back" data-home>Back</button><h3>Car tracks</h3></div>
       <div class="card" id="tkacard" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button class="btn" id="tka" aria-pressed="false" style="min-width:150px">Play A</button><span class="mut" style="flex:1;min-width:180px">Holds a soft A (A3 with A4 above) until you tap again. Use it parked, to check your hum.</span></div>
+      <div class="card" id="humcard" style="margin-bottom:14px"></div>
       <div class="card" id="tkplayer"></div>
       <div id="tklist" style="margin-top:14px"></div>
       <div class="card" id="tkscore" style="margin-top:14px"></div>
@@ -1727,7 +1728,38 @@ function tkRenderScore(){const L=(P.carsc||[]).slice(-6).reverse(),last=L[0];
  ${L.length?`<ul style="margin:10px 0 0;padding-left:18px">${L.map(x=>`<li>${x.d}: <b>${x.s}/24</b> (${Math.round(x.s/24*100)}%)</li>`).join('')}</ul>`:''}${L.length>=2&&L[0].s>=22&&L[1].s>=22?'<p style="color:var(--good);font-weight:800;margin:8px 0 0">Two strong days in a row. Time to add C!</p>':''}`}
 function tkAStop(){if(TK.aStop){TK.aStop.forEach(f=>f());TK.aStop=null}const b=$('tka');if(b){b.textContent='Play A';b.setAttribute('aria-pressed','false')}}
 $('tka').onclick=()=>{if(TK.aStop)return tkAStop();unlock();TK.aStop=[drone(57,'voice',.09),drone(69,'voice',.06)];$('tka').textContent='Stop A';$('tka').setAttribute('aria-pressed','true')};
-function openTracks(){tkAStop();tkSavedCheck().then(()=>tkRenderList());tkRenderPlayer();tkRenderList();tkRenderScore();show('tracks')}
+var HUM={rec:false};
+function humLoad(){try{const o=JSON.parse(localStorage['earquest.hum']||'null');if(!o)return null;const bin=atob(o.d),n=bin.length>>1,a=new Float32Array(n);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;a[i]=v/32768}return {sr:o.sr,a,res:o.res,t:o.t}}catch(e){return null}}
+function humSave(sr,a,res){let s='';const ch=[];for(let i=0;i<a.length;i++){let v=Math.max(-1,Math.min(1,a[i]))*32767|0;if(v<0)v+=65536;ch.push(String.fromCharCode(v&255,v>>8));if(ch.length>=8192){s+=ch.join('');ch.length=0}}s+=ch.join('');
+ try{localStorage['earquest.hum']=JSON.stringify({sr,d:btoa(s),res,t:Date.now()})}catch(e){}}
+function humAnalyse(a,sr){let x=a,r=sr;if(sr>32000){const n=a.length>>1;x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=(a[2*i]+a[2*i+1])*.5;r=sr/2}
+ const fs=[];for(let i=Math.floor(r*.4);i+2048<x.length-r*.2;i+=512){const y=micYin(x.subarray(i,i+2048),r);if(y.f&&y.clar>.6&&y.f>60&&y.f<1100)fs.push(69+12*Math.log2(y.f/440))}
+ if(fs.length<6)return null;fs.sort((a,b)=>a-b);const mf=fs[fs.length>>1],aOct=69+12*Math.round((mf-69)/12),c=Math.round((mf-aOct)*100),near=Math.round(mf);return {mf,aOct,c,near:NOTES[((near%12)+12)%12]+(Math.floor(near/12)-1)}}
+function humVerdict(res){if(!res)return '<b>I couldn\'t hear a steady hum.</b> Hum a bit louder and hold one note for the whole 4 seconds.';
+ const a='A'+(Math.floor(res.aOct/12)-1),ac=Math.abs(res.c);
+ if(ac<=15)return `<b style="color:var(--good)">Right on ${a}!</b> ${ac?ac+' cents '+(res.c>0?'sharp':'flat')+', which is too small to hear.':'Dead centre.'}`;
+ if(ac<=50)return `<b style="color:var(--gold)">Close: ${ac} cents ${res.c>0?'sharp (a little high)':'flat (a little low)'}</b> of ${a}.`;
+ return `<b style="color:var(--bad)">You hummed about ${res.near}</b>, ${ac} cents ${res.c>0?'above':'below'} ${a}${ac>=100?' (that\'s '+(Math.round(ac/100))+' half step'+(Math.round(ac/100)>1?'s':'')+' '+(res.c>0?'high':'low')+')':''}.`}
+function humRender(){const h=humLoad(),c=$('humcard');if(!c)return;
+ c.innerHTML=`<h2 style="margin:0 0 4px">Hum check</h2><p class="mut" style="margin:0 0 10px">Tap Record, then hum A from memory for 4 seconds. You'll hear the real A, then your hum, then both together. Any octave counts.</p>
+ <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start;margin:0"><button class="btn" id="humrec">${HUM.rec?'Recording…':'Record my hum'}</button>${h?'<button class="btn2" id="humplay">Play back again</button>':''}</div>
+ <div class="mut" style="height:8px;border-radius:4px;background:#ffffff1a;overflow:hidden;margin:10px 0 0"><i id="humbar" style="display:block;height:100%;width:0;background:var(--gold)"></i></div>
+ <p id="humres" style="margin:10px 0 0">${h?humVerdict(h.res)+'<br><span class="mut" style="font-size:14px">Last check: '+new Date(h.t).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})+'</span>':''}</p>`}
+async function humRecord(){if(HUM.rec)return;tkAStop();try{TK.au&&TK.au.pause()}catch(e){}unlock();window.EQMIC=true;const rec=()=>{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}};rec();
+ let st;const C={audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}};
+ try{try{st=await navigator.mediaDevices.getUserMedia(C)}catch(e){if(e.name==='NotAllowedError')throw e;await sleep(300);rec();st=await navigator.mediaDevices.getUserMedia(C)}}catch(e){window.EQMIC=false;try{navigator.audioSession&&(navigator.audioSession.type='playback')}catch(x){}toast(e.name==='NotAllowedError'?'The mic was blocked. Allow it in your browser settings.':'Could not start the mic: '+e.message);return}
+ HUM.rec=true;humRender();const AC=window.AudioContext||window.webkitAudioContext,X=new AC();try{await X.resume()}catch(e){}
+ const src=X.createMediaStreamSource(st),sp=X.createScriptProcessor(4096,1,1),z=X.createGain();z.gain.value=0;const sr=X.sampleRate,need=Math.round(sr*4.3),out=new Float32Array(need);let n=0,peak=0;
+ await new Promise(res=>{sp.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);for(let i=0;i<d.length&&n<need;i++){out[n++]=d[i];peak=Math.max(peak,Math.abs(d[i]))}const b=$('humbar');if(b)b.style.width=Math.round(n/need*100)+'%';if(n>=need)res()};src.connect(sp);sp.connect(z);z.connect(X.destination);setTimeout(res,6500)});
+ try{sp.disconnect();src.disconnect()}catch(e){}st.getTracks().forEach(t=>t.stop());try{X.close()}catch(e){}window.EQMIC=false;try{navigator.audioSession&&(navigator.audioSession.type='playback')}catch(e){}
+ HUM.rec=false;if(n<sr||peak===0){humRender();$('humres').innerHTML='<b>No sound came from the mic.</b> Check that Ear Quest can use the microphone, then try again.';return}
+ const a=out.subarray(0,n),res=humAnalyse(a,sr);let sa=a,ssr=sr;if(sr>32000){sa=new Float32Array(n>>1);for(let i=0;i<sa.length;i++)sa[i]=(a[2*i]+a[2*i+1])*.5;ssr=sr/2}humSave(ssr,sa,res);humRender();if(res)humPlay()}
+function humPlay(){const h=humLoad();if(!h)return;unlock();const res=h.res,am=res?res.aOct:57,b=ctx.createBuffer(1,h.a.length,h.sr);b.copyToChannel(h.a,0);const dur=b.duration;
+ const playHum=at=>{const s=ctx.createBufferSource();s.buffer=b;const g=ctx.createGain();g.gain.value=1.6;s.connect(g);g.connect(master);s.start(ctx.currentTime+at)};
+ const ref=(at,len)=>tone(am,at,len,'organ',.18);
+ ref(0,2.2);playHum(2.8);ref(3.2+dur,dur);playHum(3.2+dur);$('humres').insertAdjacentHTML('beforeend','<br><span class="mut" style="font-size:14px">Playing: the real A, then your hum, then both together.</span>')}
+$('humcard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='humrec')humRecord();if(b.id==='humplay')humPlay()});
+function openTracks(){tkAStop();humRender();tkSavedCheck().then(()=>tkRenderList());tkRenderPlayer();tkRenderList();tkRenderScore();show('tracks')}
 $('tracks').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.tk)return tkPlay(t.dataset.tk);if(t.dataset.tksave)return tkSave(t.dataset.tksave);
  if(t.id==='tksaveall'){(async()=>{for(const x of TRK)if(!TK.saved[x[0]])await tkSave(x[0]);toast('All tracks saved for offline')})();return}
