@@ -127,7 +127,7 @@ async function getMic(){const c={audio:{echoCancellation:false,noiseSuppression:
  try{return await navigator.mediaDevices.getUserMedia(c)}catch(e){if(e.name==='NotAllowedError')throw e;await new Promise(r=>setTimeout(r,300));sess('rec');return await navigator.mediaDevices.getUserMedia(c)}}
 async function start(){$('err').hidden=true;
  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
-  stream=await getMic();
+  stream=await getMic();try{await ctx.resume()}catch(e){}
   const src=ctx.createMediaStreamSource(stream);an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=65;hp.Q.value=.7;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;lp.Q.value=.5;src.connect(hp);hp.connect(lp);lp.connect(an);
   running=true;$('start').textContent='Stop';$('hz').textContent='Listening…';
   try{lock=await navigator.wakeLock.request('screen')}catch(e){}
@@ -139,7 +139,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)st
 
 function setNeedle(c,show){const a=Math.max(-50,Math.min(50,c))*1.6;$('needle').setAttribute('transform',`rotate(${a} 150 140)`);$('needle').style.opacity=show?1:.3}
 let outN=0,last=0,lastRun=0,ds=null,cEma=null,cKey=null,cand=-1,candN=0,good=0;
-function loop(){if(!running)return;requestAnimationFrame(loop);const now=performance.now();if(now-lastRun<40)return;lastRun=now;
+let quietUntil=0;
+function loop(){if(!running)return;requestAnimationFrame(loop);const now=performance.now();if(now-lastRun<40)return;lastRun=now;if(ctx.state!=='running')ctx.resume().catch(()=>{});
+ if(now<quietUntil){hist=[];good=0;$('hint').textContent='Listen…';$('hint').className='hint';return}
  an.getFloatTimeDomainData(buf);let x=buf,sr=ctx.sampleRate;
  if(sr>32000){if(!ds||ds.length!==buf.length/2)ds=new Float32Array(buf.length/2);for(let i=0;i<ds.length;i++)ds[i]=(buf[2*i]+buf[2*i+1])*.5;x=ds;sr/=2}
  const r=yin(x,sr);$('lvl').style.width=Math.min(100,Math.sqrt(r.rms)*400)+'%';
@@ -168,7 +170,7 @@ $('auto').onclick=()=>{auto=!auto;$('auto').setAttribute('aria-pressed',auto)};
 function pluck(m,dur){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();const f=midiF(m),t=ctx.currentTime,g=ctx.createGain();g.connect(ctx.destination);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);
  [1,2,3,4].forEach((h,i)=>{const o=ctx.createOscillator(),og=ctx.createGain();o.frequency.value=f*h;og.gain.value=[1,.5,.25,.12][i];o.connect(og);og.connect(g);o.start(t);o.stop(t+dur)})}
-$('ref').onclick=()=>{const was=running;if(was)stop();pluck(GSTR[sel][0],2.5);if(was)setTimeout(start,2600)};
+$('ref').onclick=()=>{pluck(GSTR[sel][0],2.5);quietUntil=performance.now()+2700};
 
 /* voice */
 function vRange(){return V.hi?[60,72]:[48,60]}
@@ -176,9 +178,9 @@ function renderPick(){const [lo]=vRange();$('vpick').innerHTML=NAMES.map((n,i)=>
 $('vpick').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;V.t=+b.dataset.v;V.hold=0;renderPick();vPlay()};
 $('voct').onclick=()=>{V.hi=!V.hi;$('voct').setAttribute('aria-pressed',V.hi);vPlay()};
 const vTarget=()=>vRange()[0]+V.t;
-function vPlay(){const was=running;if(was)stop();pluck(vTarget(),1.6);if(was)setTimeout(start,1700)}
+function vPlay(){pluck(vTarget(),1.6);quietUntil=performance.now()+1900;V.hold=0}
 $('vplay').onclick=vPlay;
-$('vgame').onclick=()=>{V.game={n:0,score:0};V.t=Math.floor(Math.random()*12);renderPick();$('vmsg').textContent='Note 1 of 10: listen, then sing it.';vPlay();if(!running)setTimeout(start,1800)};
+$('vgame').onclick=()=>{V.game={n:0,score:0};V.t=Math.floor(Math.random()*12);renderPick();$('vmsg').textContent='Note 1 of 10: listen, then sing it.';if(!running)start();vPlay()};
 let vLast=0;
 function vCheck(m){const tm=vTarget();let c=(m-tm)*100;c=((c%1200)+1800)%1200-600;const now=performance.now(),dt=vLast?Math.min(100,now-vLast):16;vLast=now;
  if(Math.abs(c)<25)V.hold+=dt;else V.hold=Math.max(0,V.hold-dt*.5);$('vprog').style.width=Math.min(100,V.hold/15)+'%';
