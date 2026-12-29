@@ -120,15 +120,20 @@ function yin(b,sr){const N=b.length,W=Math.floor(N/2),d=new Float32Array(W);let 
  if(tau<0){let mn=1e9;for(let t=tmin;t<=tmax;t++)if(d[t]<mn){mn=d[t];tau=t}if(mn>0.35||tau>=tmax)return {f:0,clar:0,rms};const lim=Math.min(0.35,mn+0.08);for(let t=tmin+1;t<tau;t++){if(d[t]<lim&&d[t]<=d[t-1]&&d[t]<=d[t+1]){tau=t;break}}}const a=d[tau-1],bb=d[tau],c=d[tau+1]||bb,den=a+c-2*bb,sh=den?(a-c)/(2*den):0;
  return {f:sr/(tau+sh),clar:1-bb,rms}}
 
+function sess(t){const ws=[window];try{if(window.parent&&window.parent!==window)ws.push(window.parent)}catch(e){}
+ for(const w of ws){try{if(w.navigator.audioSession)w.navigator.audioSession.type=t==='rec'?'play-and-record':(w===window&&ws.length===1?'auto':'playback')}catch(e){}}
+ try{if(window.parent!==window)window.parent.EQMIC=t==='rec'}catch(e){}}
+async function getMic(){const c={audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}};sess('rec');
+ try{return await navigator.mediaDevices.getUserMedia(c)}catch(e){if(e.name==='NotAllowedError')throw e;await new Promise(r=>setTimeout(r,300));sess('rec');return await navigator.mediaDevices.getUserMedia(c)}}
 async function start(){$('err').hidden=true;
  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
-  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  stream=await getMic();
   const src=ctx.createMediaStreamSource(stream);an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=65;hp.Q.value=.7;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;lp.Q.value=.5;src.connect(hp);hp.connect(lp);lp.connect(an);
   running=true;$('start').textContent='Stop';$('hz').textContent='Listening…';
   try{lock=await navigator.wakeLock.request('screen')}catch(e){}
   loop()}
- catch(e){$('err').hidden=false;$('err').textContent=e.name==='NotAllowedError'?'The microphone was blocked. On iPhone: Settings > Safari > Microphone > Allow (or tap aA in the address bar > Website Settings > Microphone). Then reload this page.':'Could not start the microphone: '+e.message}}
-function stop(){running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(lock){lock.release().catch(()=>{});lock=null}$('start').textContent='Start';$('hz').textContent='Stopped';$('hint').textContent='';setNeedle(0,false)}
+ catch(e){sess('play');$('err').hidden=false;$('err').textContent=e.name==='NotAllowedError'?'The microphone was blocked. On iPhone: Settings > Safari > Microphone > Allow (or tap aA in the address bar > Website Settings > Microphone). Then reload this page.':'Could not start the microphone: '+e.message}}
+function stop(){running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;sess('play');if(lock){lock.release().catch(()=>{});lock=null}$('start').textContent='Start';$('hz').textContent='Stopped';$('hint').textContent='';setNeedle(0,false)}
 $('start').onclick=()=>running?stop():start();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)stop()});
 

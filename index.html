@@ -972,7 +972,7 @@ function wav(sec){const sr=8000,n=sr*sec,b=new DataView(new ArrayBuffer(44+n));c
  w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,sr,true);b.setUint16(32,1,true);b.setUint16(34,8,true);w(36,'data');b.setUint32(40,n,true);for(let i=0;i<n;i++)b.setUint8(44+i,128);
  let s='';const u=new Uint8Array(b.buffer);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return 'data:audio/wav;base64,'+btoa(s)}
 function unlock(){
- try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{if(navigator.audioSession&&!window.EQMIC&&!(typeof MIC!=='undefined'&&MIC.on))navigator.audioSession.type='playback'}catch(e){}
  if(!silent){silent=new Audio(wav(1));silent.loop=true;silent.setAttribute('playsinline','')}
  silent.play().catch(()=>{});
  if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A();master=ctx.createGain();master.gain.value=volGain();const c=ctx.createDynamicsCompressor();window.COMP=c;master.connect(c);c.connect(ctx.destination)}
@@ -1153,7 +1153,7 @@ function beatsHtml(rows){return `<div class="brow bhead"><span></span><span clas
 /* ---------- game ---------- */
 const $=id=>document.getElementById(id);
 let G=null,view='home';
-function show(v){if(v!==view&&typeof cutSound==='function')cutSound();view=v;if(v!=='game'&&typeof micStop==='function')micStop();document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));scrollTo(0,0);if(v==='home')renderHome();if(v==='settings')renderSettings();if(v!=='metro')metroStop();if(v!=='songs'&&typeof songStop==='function')songStop();if(v!=='fsplay'&&typeof fsStop==='function'){fsStop();fsTimerStop()}if(v!=='inst'&&typeof imStop==='function'){imStop();IN.side=false;$('inst').classList.remove('side')}if(v!=='tuner'&&typeof tuStop==='function'){tuStop();const fr=document.querySelector('#tubody iframe');if(fr)fr.remove()}rpill()}
+function show(v){if(view==='tuner'&&v!=='tuner'){const f=document.querySelector('#tubody iframe');if(f){f.remove();window.EQMIC=false}}if(v!==view&&typeof cutSound==='function')cutSound();view=v;if(v!=='game'&&typeof micStop==='function')micStop();document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));scrollTo(0,0);if(v==='home')renderHome();if(v==='settings')renderSettings();if(v!=='metro')metroStop();if(v!=='songs'&&typeof songStop==='function')songStop();if(v!=='fsplay'&&typeof fsStop==='function'){fsStop();fsTimerStop()}if(v!=='inst'&&typeof imStop==='function'){imStop();IN.side=false;$('inst').classList.remove('side')}if(v!=='tuner'&&typeof tuStop==='function'){tuStop();const fr=document.querySelector('#tubody iframe');if(fr)fr.remove()}rpill()}
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>show('home'));
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200)}
 function ask(title,text,ok){$('mtitle').textContent=title;$('mtext').textContent=text;$('modal').hidden=false;$('mno').focus();$('mok').onclick=()=>{$('modal').hidden=true;ok()};$('mno').onclick=()=>$('modal').hidden=true}
@@ -1457,7 +1457,7 @@ $('dgo').onclick=()=>{unlock();if(D.on)return stopDrive();
  if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>wl=w).catch(()=>{});
  clipPreload();driveLoop(run)};
 $('dback').onclick=()=>{stopDrive();show('home')};
-async function audioUp(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+async function audioUp(){try{if(navigator.audioSession&&!window.EQMIC&&!(typeof MIC!=='undefined'&&MIC.on)&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
  try{if(silent&&silent.paused)silent.play().catch(()=>{})}catch(e){}
  for(let i=0;i<3&&ctx&&ctx.state!=='running';i++){try{await Promise.race([ctx.resume(),sleep(400)])}catch(e){}}}
 async function sayU(t){await say(t);await audioUp();await sleep(120)}
@@ -1635,12 +1635,12 @@ function micYin(b,sr){const N=b.length,W=N>>1,d=new Float32Array(W);let rms=0;fo
  let tau=-1;for(let t=tmin;t<=tmax;t++){if(d[t]<0.12){while(t+1<=tmax&&d[t+1]<d[t])t++;tau=t;break}}
  if(tau<0){let mn=1e9;for(let t=tmin;t<=tmax;t++)if(d[t]<mn){mn=d[t];tau=t}if(mn>0.35||tau>=tmax)return {f:0,rms};const lim=Math.min(.35,mn+.08);for(let t=tmin+1;t<tau;t++)if(d[t]<lim&&d[t]<=d[t-1]&&d[t]<=d[t+1]){tau=t;break}}
  const a=d[tau-1],bb=d[tau],c=d[tau+1]||bb,den=a+c-2*bb,sh=den?(a-c)/(2*den):0;return {f:sr/(tau+sh),rms,clar:1-bb}}
-async function micStart(){if(MIC.on)return true;unlock();try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
- try{MIC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){toast(e.name==='NotAllowedError'?'The mic was blocked. Allow it in your browser settings, then try again.':'Could not start the mic.');return false}
+async function micStart(){if(MIC.on)return true;unlock();window.EQMIC=true;const C={audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}},rec=()=>{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}};rec();
+ try{try{MIC.stream=await navigator.mediaDevices.getUserMedia(C)}catch(e){if(e.name==='NotAllowedError')throw e;await sleep(300);rec();MIC.stream=await navigator.mediaDevices.getUserMedia(C)}}catch(e){window.EQMIC=false;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(x){}toast(e.name==='NotAllowedError'?'The mic was blocked. Allow it in your browser settings, then try again.':'Could not start the mic.');return false}
  const src=ctx.createMediaStreamSource(MIC.stream),hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=65;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;
  MIC.an=ctx.createAnalyser();MIC.an.fftSize=4096;MIC.buf=new Float32Array(4096);MIC.ds=new Float32Array(2048);src.connect(hp);hp.connect(lp);lp.connect(MIC.an);MIC.src=src;
  MIC.on=true;MIC.hold=null;MIC.used=null;MIC.t=setInterval(micTick,40);$('micbar').hidden=false;return true}
-function micStop(){if(!MIC.on)return;MIC.on=false;clearInterval(MIC.t);try{MIC.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{MIC.src.disconnect()}catch(e){}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const mb=$('micbar');if(mb)mb.hidden=true}
+function micStop(){if(!MIC.on)return;MIC.on=false;window.EQMIC=false;clearInterval(MIC.t);try{MIC.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{MIC.src.disconnect()}catch(e){}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const mb=$('micbar');if(mb)mb.hidden=true}
 function micTick(){if(!MIC.on)return;MIC.an.getFloatTimeDomainData(MIC.buf);let x=MIC.buf,sr=ctx.sampleRate;if(sr>32000){for(let i=0;i<2048;i++)MIC.ds[i]=(MIC.buf[2*i]+MIC.buf[2*i+1])*.5;x=MIC.ds;sr/=2}
  const r=micYin(x,sr),now=performance.now();$('miclvl').style.width=Math.min(100,Math.sqrt(r.rms)*400)+'%';
  if(!r.f||r.clar<.65){if(MIC.hold&&now-MIC.hold.last>250){MIC.hold=null;MIC.used=null}return}
@@ -1896,6 +1896,7 @@ function tuPlay(m,timbre){tuStop();TU.m=m;const run=TU.run;
 function renderTuner(){$('tutabs').innerHTML=(ONGH?[['mic','Mic tuner']]:[]).concat([['guitar','By ear: guitar'],['voice','By ear: voice'],['piano','Piano']]).map(([k,l])=>`<button class="tog" data-tab="${k}" aria-pressed="${TU.tab===k}">${l}</button>`).join('');
  const b=$('tubody');$('tuname').hidden=$('tuhz').hidden=TU.tab==='mic';document.querySelector('#tuner .miccard').hidden=ONGH;
  if(TU.tab==='mic'){if(!b.querySelector('iframe'))b.innerHTML=`<iframe class="micframe" src="tuner/?embed=1" allow="microphone; autoplay" title="Mic tuner"></iframe>`;$('tunote').textContent='';return}
+ window.EQMIC=false;
  if(TU.tab==='guitar'){b.innerHTML=`<div class="strs">${GSTR.map(([m,n,l])=>`<button data-tm="${m}" aria-pressed="${TU.m===m}">${n}<small>String ${l}</small></button>`).join('')}</div>
   <div class="dirs"><button class="tog" data-steady aria-pressed="${TU.steady}">Steady tone</button><button class="tog" data-steady aria-pressed="${!TU.steady}" data-pl>Plucked</button><button class="btn" data-all>Go through all 6</button><button class="btn2" data-off>Stop</button></div>`;
   if(TU.m==null){$('tuname').textContent='Pick a string';$('tuhz').textContent='Tap a string to hear its correct note on repeat.'}
