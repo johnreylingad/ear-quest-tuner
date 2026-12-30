@@ -1101,9 +1101,9 @@ function makeQ(type,dirs,force){
   const q={type,ans:'ok',key:'L'+lv,mf:true,mel,taps:[],strings:lv===1?[0]:lv===2?[0,1]:[0,1,2],opts:[],prompt:'Play it back',sub:'Tap the '+len+' notes in order on '+(lv===1?'the high E string':lv===2?'the top 2 strings':'the top 3 strings')+'. Tap the pick to hear it again.',
    ansName:mel.map(m=>NOTES[m%12]).join(', '),hint:'Higher notes are further up the neck or on thinner strings.'};
   q.play=()=>{mel.forEach((m,k)=>tone(m,k*.7,.65,'guitar'));return mel.length*700+400};return q}
- if(type==='st'){const S=stCfg(),clef=S.clef==='both'?pick(['treble','bass']):S.clef,lv=S.rng==='staff'?2:S.rng==='ledger'?3:P.lv.st,m=pick((clef==='bass'?STRB:STR)[lv-1]),pc=m%12,oc=Math.floor(m/12)-1;
-  const q={type,ans:String(pc),item:{n:NOTES[pc]},m,clef,tok:NOTES[pc]+oc,opts:NATURAL.map(x=>({k:String(x),l:NOTES[x]})),prompt:'Name this note',sub:clef==='bass'?'Bass clef':'Treble clef',ansName:NOTES[pc]+oc,
-   hint:stTrick(m,clef).txt,trick:S.tricks?stTrick(m,clef).html:''};
+ if(type==='st'){const S=stCfg(),grand=S.clef==='grand',clef=S.clef==='both'||grand?pick(['treble','bass']):S.clef,lv=S.rng==='staff'?2:S.rng==='ledger'?3:P.lv.st,m=pick((clef==='bass'?STRB:STR)[lv-1]),pc=m%12,oc=Math.floor(m/12)-1;
+  const q={type,ans:String(pc),item:{n:NOTES[pc]},m,clef:grand?'grand':clef,tok:NOTES[pc]+oc,opts:NATURAL.map(x=>({k:String(x),l:NOTES[x]})),prompt:'Name this note',sub:grand?'Grand staff':clef==='bass'?'Bass clef':'Treble clef',ansName:NOTES[pc]+oc,
+   hint:stTrick(m,grand?(m<60?'bass':'treble'):clef).txt,trick:S.tricks?stTrick(m,grand?(m<60?'bass':'treble'):clef).html:''};
   q.play=()=>{tone(m,0,1.3,'piano');return 1400};return q}
  if(type==='lq'){const all=lessonQs(),x=force?all.find(z=>z.key===force)||pick(all):pick(all),keys=['a','b','c','d'].slice(0,x.q.o.length);
   const order=keys.map((k,i)=>({k,l:x.q.o[i]})).sort(()=>rand()-.5);
@@ -1214,10 +1214,10 @@ function nextQ(){if(G.done)return;
  G.q=makeQ(type,P.dirs,force);G.ans=false;G.tap=null;G.tapm=null;G.qt=performance.now();if(typeof MIC!=='undefined'&&MIC.on){MIC.used=null;$('micnote').textContent='Listening…'}
  $('gprompt').textContent=(G.mode==='daily'?'Question '+(G.n+1)+' of 15. ':'')+G.q.prompt;$('gsub').textContent=G.q.sub+(extra?'. '+extra:'');
  const q=G.q,isFb=type==='fb'||type==='mf',isSt=type==='st',isKb=type==='kb',silent=type==='fb'||isSt||type==='lq'||isKb;$('orb').hidden=silent;$('fbwrap').hidden=!isFb;$('staffwrap').hidden=!isSt;$('kbwrap').hidden=!isKb;
- if(isKb){$('kbwrap').innerHTML=kbKeys({lab:P.lv.kb===1?'white':null});if(q.kbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w'+(q.lt?':'+q.sp:'')]})}}$('gside').hidden=!isKb;
+ if(isKb){$('kbwrap').innerHTML=kbKeys({lab:P.lv.kb===1?'white':null});if(q.kbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=sheetFig(q.clef,[q.tok+':w'+(q.lt?':'+q.sp:'')])}}$('gside').hidden=!isKb;
  if(q.mf)$('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:P.lv.mf>=3,click:true});
  else if(isFb)$('fbwrap').innerHTML=q.find?fbNeck({click:true}):q.nameDot?fbNeck({lab:null,marks:[[q.fret.s,q.fret.f]]}):neck({frets:12,marks:[[q.fret.s,q.fret.f]]});if(q.fbex){$('staffwrap').hidden=false;$('staffwrap').innerHTML=staffFig({clef:'treble',n:[q.tok+':w'+(q.lt?':'+q.sp:'')]})}$('gside').hidden=!(isKb||(type==='fb'&&q.find));
- if(isSt)$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w']});
+ if(isSt)$('staffwrap').innerHTML=sheetFig(q.clef,[q.tok+':w']);
  $('fb').innerHTML='';$('next').hidden=true;
  const a=$('answers');a.className='answers'+(['pp','fb','st','gc'].includes(type)?' notes':'');
  a.innerHTML=G.q.opts.map(o=>`<button class="ans" data-k="${o.k}">${o.l}${o.s?`<small>${o.s}</small>`:''}</button>`).join('');
@@ -1235,8 +1235,8 @@ function answer(k){if(!G||G.ans||G.done)return;G.ans=true;const q=G.q,ok=k===q.a
  record(q.type,q.key||q.ans,ok);
  if(q.type==='fb'||q.type==='st')q.play();
  if(q.find){const F=fbCfg(),pcA=q.fbex?q.m%12:+q.ans,good=[];F.str.forEach(j=>{for(let f=0;f<=F.fr;f++){const mm=STRINGS[j]+f;if(q.fbex?mm===q.m:mm%12===pcA)good.push([j,f,NOTES[pcA],q.findAll&&!q.got.some(([a,b])=>a===j&&b===f)?'var(--gold)':'var(--good)'])}});G.fbrev=good.concat(ok||G.tap==null?[]:[[G.tap[0],G.tap[1],NOTES[(STRINGS[G.tap[0]]+G.tap[1])%12],'var(--bad)']]);$('fbwrap').innerHTML=fbNeck({marks:G.fbrev});if(q.fbex)$('staffwrap').innerHTML=staffFig({clef:'treble',n:[q.tok+':w:'+q.sp]})}
- if(q.type==='st'){$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w:'+NOTES[q.m%12]]});if(q.trick)setTimeout(()=>{$('fb').insertAdjacentHTML('beforeend','<div class="trick">'+q.trick+'</div>')},0)}
- if(q.kbfind){const K=kbCfg(),from=K.from,oct=K.oct,all=[];if(q.kbex)all.push(q.m);else for(let m=from;m<=from+12*oct;m++)if(m%12===+q.ans)all.push(m);$('kbwrap').innerHTML=kbKeys({lab:'all',hl:all,bad:ok||G.tapm==null?[]:[G.tapm]});G.kbrev={hl:all,bad:ok||G.tapm==null?[]:[G.tapm]};if(q.kbex)$('staffwrap').innerHTML=staffFig({clef:q.clef,n:[q.tok+':w:'+q.sp+(Math.floor(q.m/12)-1)]})}
+ if(q.type==='st'){$('staffwrap').innerHTML=sheetFig(q.clef,[q.tok+':w:'+NOTES[q.m%12]]);if(q.trick)setTimeout(()=>{$('fb').insertAdjacentHTML('beforeend','<div class="trick">'+q.trick+'</div>')},0)}
+ if(q.kbfind){const K=kbCfg(),from=K.from,oct=K.oct,all=[];if(q.kbex)all.push(q.m);else for(let m=from;m<=from+12*oct;m++)if(m%12===+q.ans)all.push(m);$('kbwrap').innerHTML=kbKeys({lab:'all',hl:all,bad:ok||G.tapm==null?[]:[G.tapm]});G.kbrev={hl:all,bad:ok||G.tapm==null?[]:[G.tapm]};if(q.kbex)$('staffwrap').innerHTML=sheetFig(q.clef,[q.tok+':w:'+q.sp+(Math.floor(q.m/12)-1)])}
  if(q.mf){const sol=q.mel.map((m,k)=>{let pos=null;for(const j of q.strings){const f=m-STRINGS[j];if(f>=0&&f<=5){pos=[j,f];break}}return pos?[pos[0],pos[1],String(k+1),'var(--good)']:null}).filter(Boolean);
   $('fbwrap').innerHTML=neck({frets:5,lab:'nat',faint:true,marks:sol.concat(ok||G.tap==null?[]:[[G.tap[0],G.tap[1],'✗','var(--bad)']])});if(!ok)setTimeout(()=>q.play(),500)}
  if(ok){G.c++;G.combo++;P.maxCombo=Math.max(P.maxCombo,G.combo);const mult=Math.min(3,1+Math.floor((G.combo-1)/3)),pts=10*mult;G.score+=pts;G.xp+=pts;addXP(pts);
@@ -1642,7 +1642,7 @@ function renderPP(){const path=PPORDER.slice(0,P.lv.pp),h=P.hist.pp,hc=h.reduce(
  qlimRender();$('ppgo').textContent='Start with '+PPS.sel.length+' notes'+(po.length<3||po.join()!=='3,4,5'?' in '+po.map(o=>'C'+o).join(', '):'')+(pt.length<3?' on '+pt.join(' and '):'')}
 $('ppins').onclick=e=>{const b=e.target.closest('[data-ppt]');if(!b)return;const k=b.dataset.ppt,pt=(P.ppt&&P.ppt.length?P.ppt:['piano','guitar','organ']).slice(),i=pt.indexOf(k);if(i>=0){if(pt.length===1)return toast('Keep at least one sound');pt.splice(i,1)}else pt.push(k);P.ppt=['piano','guitar','organ'].filter(x=>pt.includes(x));save();renderPP();unlock();tone(60,0,.8,k)};
 $('ppoct').onclick=e=>{const b=e.target.closest('[data-ppo]');if(!b)return;const o=+b.dataset.ppo,po=(P.ppo&&P.ppo.length?P.ppo:[3,4,5]).slice(),i=po.indexOf(o);if(i>=0){if(po.length===1)return toast('Keep at least one octave');po.splice(i,1)}else po.push(o);P.ppo=po.sort((a,b)=>a-b);save();renderPP();unlock();tone(12*(o+1),0,.8,'piano')};
-function kbCfg(){const o=P.kbo||{},lv=P.lv.kb,clef=o.clef||'treble';let oct=o.oct||(lv>=3?2:1);if(clef==='both')oct=Math.max(2,oct);return {q:o.q||'names',lt:o.lt!==false,acc:o.acc==null?lv>=3:o.acc,oct,clef,from:clef==='treble'?60:clef==='bass'?60-12*oct:48}}
+function kbCfg(){const o=P.kbo||{},lv=P.lv.kb,clef=o.clef||'treble';let oct=+o.oct||(lv>=3?2:1);if(clef==='both'||clef==='grand')oct=Math.max(2,oct);if(clef!=='grand')oct=Math.min(3,oct);return {q:o.q||'names',lt:o.lt!==false,acc:o.acc==null?lv>=3:o.acc,oct,clef,from:clef==='treble'?60:clef==='bass'?60-12*oct:clef==='grand'&&oct>=4?36:48}}
 function kbKeys(x){const K=kbCfg(),nw=7*K.oct+1;let h=150;if($('game').classList.contains('side')){const st=G&&G.q&&G.q.kbex,aw=innerHeight-40-(st?192:0),ah=innerWidth-205;h=Math.max(100,Math.min(420,Math.round(ah*(nw*40+4)/aw)))}return keysSvg(Object.assign({from:K.from,oct:K.oct,h},x))}
 function renderKB(){const o=P.kbo||{},K=kbCfg(),h=P.hist.kb||[],hc=h.reduce((a,b)=>a+b,0),seg=(id,arr,cur)=>`<div class="dirs" style="margin:6px 0 14px">${arr.map(([v,l])=>`<button class="tog" data-kb="${id}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
  const rng='C'+(K.from/12-1)+' to C'+(K.from/12-1+K.oct);
@@ -1650,9 +1650,9 @@ function renderKB(){const o=P.kbo||{},K=kbCfg(),h=P.hist.kb||[],hc=h.reduce((a,b
  <p style="margin:14px 0 0;font-weight:800">Ask me with</p>${seg('q',[['names','Note names'],['sheet','Sheet music'],['mix','Mixed']],K.q)}
  ${K.q==='names'?'':`<p style="margin:0;font-weight:800">On the sheet music</p>${seg('lt',[['1','With letters'],['0','Without letters']],K.lt?1:0)}`}
  <p style="margin:0;font-weight:800">Sharps and flats</p>${seg('acc',[['0','Off'],['1','On']],K.acc?1:0)}
- <p style="margin:0;font-weight:800">Clef</p>${seg('clef',[['treble','Treble'],['bass','Bass'],['both','Both']],K.clef)}
- <p style="margin:0;font-weight:800">Keyboard size</p>${seg('oct',[['','Auto'],['1','1 octave'],['2','2 octaves'],['3','3 octaves']],o.oct||'')}
- <p class="mut" style="margin:-6px 0 14px">Range now: ${rng}. ${K.clef==='both'?'Notes below middle C use the bass clef. Both needs at least 2 octaves.':K.clef==='bass'?'Bass clef covers the keys below middle C.':'Treble clef starts at middle C.'} Tap Sideways during the game for bigger keys.</p>
+ <p style="margin:0;font-weight:800">Clef</p>${seg('clef',[['treble','Treble'],['bass','Bass'],['both','Both'],['grand','Grand staff']],K.clef)}
+ <p style="margin:0;font-weight:800">Keyboard size</p>${seg('oct',[['','Auto'],['1','1 octave'],['2','2 octaves'],['3','3 octaves']].concat(K.clef==='grand'?[['4','4 octaves']]:[]),o.oct||'')}
+ <p class="mut" style="margin:-6px 0 14px">Range now: ${rng}. ${K.clef==='grand'?'Treble and bass clef together, the way piano music is written. Needs at least 2 octaves; 4 octaves covers C2 to C6.':K.clef==='both'?'Notes below middle C use the bass clef. Both needs at least 2 octaves.':K.clef==='bass'?'Bass clef covers the keys below middle C.':'Treble clef starts at middle C.'} Tap Sideways during the game for bigger keys.</p>
  <p style="margin:0;font-weight:800">Questions per round</p><div class="dirs qlim" style="margin:6px 0 14px">${qlimRow()}</div>
  <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" id="kbgo">Start</button><button class="btn2" id="kbreset">Reset Keyboard progress</button></div>`}
 var MIC={on:false};
@@ -1693,8 +1693,8 @@ function gtPos(ms,distinct){for(let w=0;w<=9;w++){const lo=Math.max(1,w),hi=w+(d
    opts.sort((a,b)=>b[1]-a[1]);for(const o of opts){used.add(o[0]);out[i]=o;if(go(i+1))return true;used.delete(o[0])}return false};if(go(0))return out.slice()}return null}
 function seenFig(S,tab){const ms=S.notes.map(x=>x.m),mn=Math.min(...ms),mx=Math.max(...ms),col=x=>x.role==='root'?'var(--gold)':x.role==='ctx'?'#f6efe3':'var(--good)';
  if(tab==='piano'){const from=Math.floor(mn/12)*12,oct=Math.max(1,Math.min(3,Math.ceil((mx-from+1)/12)));return `<div class="pbox">${keysSvg({from,oct,hl:S.notes.filter(x=>x.role==='root').map(x=>x.m),on:S.notes.filter(x=>x.role!=='root').map(x=>x.m),lab:'all',h:120})}</div>`}
- if(tab==='sheet'){const avg=ms.reduce((a,b)=>a+b,0)/ms.length,clef=avg<57?'bass':'treble',tk=S.notes.map(x=>x.tok+':'+(S.scale?'q':'w')+':'+(x.lab?(x.role==='root'?'★':'')+x.lab:x.name));
-  const n=S.stack&&ms.length>1?tk.concat(['|',S.notes.slice().sort((a,b)=>a.m-b.m).map(x=>x.tok).join('+')+':w']):tk;return `<div class="sfig">${staffFig({clef,n})}</div><p class="mut" style="margin:4px 0 0;font-size:14px">${clef==='bass'?'Bass':'Treble'} clef${S.gc?'. Guitar music is written one octave higher than this.':''}</p>`}
+ if(tab==='sheet'){const avg=ms.reduce((a,b)=>a+b,0)/ms.length,clef=mn<60&&mx>60?'grand':avg<57?'bass':'treble',tk=S.notes.map(x=>x.tok+':'+(S.scale?'q':'w')+':'+(x.lab?(x.role==='root'?'★':'')+x.lab:x.name));
+  const n=S.stack&&ms.length>1?tk.concat(['|',S.notes.slice().sort((a,b)=>a.m-b.m).map(x=>x.tok).join('+')+':w']):tk;return `<div class="sfig">${sheetFig(clef,n)}</div><p class="mut" style="margin:4px 0 0;font-size:14px">${clef==='grand'?'Grand staff':clef==='bass'?'Bass clef':'Treble clef'}${S.gc?'. Guitar music is written one octave higher than this.':''}</p>`}
  if(S.gc&&typeof CHL!=='undefined'&&CHL[S.gc])return `<div class="gbox" style="max-width:170px;margin:0 auto">${chordBox(S.gc)}</div>`;
  let pos=gtPos(ms,!!S.distinct),sh=0;if(!pos){for(const d of [12,-12,24]){pos=gtPos(ms.map(m=>m+d),!!S.distinct);if(pos){sh=d;break}}}if(!pos)return '<p class="mut">This one is out of the guitar\'s range.</p>';
  const mf=Math.max(...pos.map(p=>p[1])),N=mf<=5?5:mf<=7?7:12;return `<div class="fbox">${neck({frets:N,lab:null,marks:pos.map((p,i)=>[p[0],p[1],S.notes[i].lab||S.notes[i].name,col(S.notes[i])])})}</div>${sh?'<p class="mut" style="margin:4px 0 0;font-size:14px">Shown one octave '+(sh>0?'higher':'lower')+' to fit the guitar.</p>':''}`}
@@ -1888,7 +1888,7 @@ function stTrick(m,clef){const LI=[0,0,1,1,2,3,3,4,4,5,5,6],L='CDEFGAB',d=(Math.
  const t=`${below?'Below':'Above'} the staff: count ${below?'down':'up'} from the ${below?'bottom':'top'} line ${edge}: ${seq.join(' ')}.`;return {html:t.replace(/(\w)\.$/,'<b style="color:var(--gold)">$1</b>.'),txt:t}}
 function renderST(){const S=stCfg(),h=P.hist.st||[],hc=h.reduce((a,b)=>a+b,0),seg=(id,arr,cur)=>`<div class="dirs" style="margin:6px 0 14px">${arr.map(([v,l])=>`<button class="tog" data-sto="${id}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
  $('stcard').innerHTML=`<h2>Read notes on the staff</h2><p class="mut">Level ${P.lv.st} of 3: ${STL[P.lv.st-1]}. ${P.lv.st<3?'Recent '+hc+'/'+h.length+' (17 of 20 unlocks the next level).':''}</p>
- <p style="margin:14px 0 0;font-weight:800">Clef</p>${seg('clef',[['treble','Treble'],['bass','Bass'],['both','Both']],S.clef)}
+ <p style="margin:14px 0 0;font-weight:800">Clef</p>${seg('clef',[['treble','Treble'],['bass','Bass'],['both','Both'],['grand','Grand staff']],S.clef)}
  <p style="margin:0;font-weight:800">Range</p>${seg('rng',[['auto','My level'],['staff','Lines and spaces'],['ledger','With ledger lines']],S.rng)}
  <p style="margin:0;font-weight:800">Memory tricks after each answer</p>${seg('tricks',[['1','Show'],['0','Hide']],S.tricks?1:0)}
  <p style="margin:0;font-weight:800">Questions per round</p><div class="dirs qlim" style="margin:6px 0 14px">${qlimRow()}</div>
@@ -2042,6 +2042,26 @@ function openTuner(tab){TU.m=null;if(tab)TU.tab=tab;else if(ONGH&&!TU.seen){TU.t
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LIDX={C:0,D:1,E:2,F:3,G:4,A:5,B:6},LSEM=[0,2,4,5,7,9,11],SHO=['F','C','G','D','A','E','B'],SHP=[8,5,9,6,3,7,4],FLP=[4,7,3,6,2,5,1];
 const ACCG={'#':'♯',b:'♭',n:'♮'};
+function grandFig(o){const INK='#14110f',T=120,B=176,X0=30;
+ const items=o.n.flatMap(tk=>{if(!tk.includes('+'))return [tk];const [a,...rest]=tk.split(':'),parts=a.split('+');return parts.map((x,i)=>(i?'^':'')+[x].concat(rest).join(':'))}).map(tok=>{const stk=tok[0]==='^';if(stk)tok=tok.slice(1);if(tok==='|')return {bar:1,stk};const [a,d='w',lab]=tok.split(':');
+  const mm=a.match(/^([A-G])([#bn]?)(\d)$/),L=mm[1],ac=mm[2],oc=+mm[3],dd=oc*7+LIDX[L],alt=ac==='#'?1:ac==='b'?-1:0;return {dd,m:(oc+1)*12+LSEM[LIDX[L]]+alt,acc:ac==='n'?'':ac,d,lab,stk}});
+ const yOf=dd=>dd>=28?T-(dd-30)*7:B-(dd-26)*7;
+ let x=X0+70;items.forEach((it,i)=>{if(it.stk&&i){it.x=items[i-1].x;it.ak=(items[i-1].ak||0)+(items[i-1].acc?1:0);return}it.ak=0;const gacc=it.acc||items.slice(i+1).some((z,k)=>z.stk&&z.acc&&items.slice(i+1,i+1+k).every(w=>w.stk));if(gacc){x+=16}it.x=x;x+=it.bar?18:it.d[0]==='q'?40:52});
+ const W=Math.max(x+10,230),ys=items.filter(i=>!i.bar).map(i=>yOf(i.dd)),top=Math.min(T-70,...ys.map(y=>y-26)),hasLab=items.some(i=>i.lab),labY=Math.max(B+50,...ys.map(y=>y+28)),bot=hasLab?labY+12:Math.max(B+70,...ys.map(y=>y+24));
+ let t=`<svg viewBox="0 ${top} ${W} ${bot-top}" width="${W}" height="${bot-top}" role="img" aria-label="Music on the grand staff"><rect x="0" y="${top}" width="${W}" height="${bot-top}" rx="12" fill="#f6efe3"/>`;
+ for(let i=0;i<5;i++){t+=`<rect x="${X0}" y="${T-i*14-1}" width="${W-X0-6}" height="2" fill="${INK}"/><rect x="${X0}" y="${B+i*14-1}" width="${W-X0-6}" height="2" fill="${INK}"/>`}
+ t+=`<rect x="${X0}" y="${T-57}" width="2" height="${B+56-(T-56)+1}" fill="${INK}"/><rect x="${W-8}" y="${T-57}" width="2" height="${B+56-(T-56)+1}" fill="${INK}"/>`;
+ const mid=(T-56+B+56)/2,h=(B+56)-(T-56);t+=`<path d="M${X0-6} ${T-56} C${X0-20} ${T-40} ${X0-4} ${mid-20} ${X0-18} ${mid} C${X0-4} ${mid+20} ${X0-20} ${B+40} ${X0-6} ${B+56} C${X0-14} ${B+36} ${X0-2} ${mid+18} ${X0-12} ${mid} C${X0-2} ${mid-18} ${X0-14} ${T-36} ${X0-6} ${T-56}Z" fill="${INK}"/>`;
+ t+=`<text x="${X0+4}" y="${T+16}" font-size="78" font-family="'Noto Music',serif" fill="${INK}">𝄞</text><text x="${X0+4}" y="${B+46}" font-size="50" font-family="'Noto Music',serif" fill="${INK}">𝄢</text>`;
+ items.forEach(it=>{const cx=it.x;if(it.bar){t+=`<rect x="${cx}" y="${T-57}" width="2" height="${h+1}" fill="${INK}"/>`;return}const dd=it.dd,y=yOf(dd),hollow=it.d[0]==='w'||it.d[0]==='h';
+  if(dd>=28){for(let q=28;q>=dd&&q<30;q-=2)t+=`<rect x="${cx-14}" y="${T+14-1}" width="28" height="2" fill="${INK}"/>`;for(let q=40;q<=dd;q+=2)t+=`<rect x="${cx-14}" y="${T-(q-30)*7-1}" width="28" height="2" fill="${INK}"/>`}
+  else{for(let q=16;q>=dd;q-=2)t+=`<rect x="${cx-14}" y="${B-(q-26)*7-1}" width="28" height="2" fill="${INK}"/>`}
+  if(it.acc)t+=`<text x="${cx-26-(it.ak%2)*14}" y="${y+(it.acc==='b'?8:13)}" font-size="48" font-family="'Noto Music',serif" fill="${INK}">${ACCG[it.acc]}</text>`;
+  if(!hollow){const up=dd>=28?dd<34:dd<22;t+=up?`<rect x="${cx+6}" y="${y-48}" width="2" height="48" fill="${INK}"/>`:`<rect x="${cx-8}" y="${y}" width="2" height="48" fill="${INK}"/>`}
+  t+=`<g class="hit" data-m="${it.m}"><ellipse cx="${cx}" cy="${y}" rx="${hollow?7.5:8}" ry="${hollow?5.5:6}" transform="rotate(-20 ${cx} ${y})" fill="${hollow?'none':INK}" stroke="${INK}" stroke-width="${hollow?2.6:1}"/></g>`;
+  if(it.lab)t+=`<text x="${cx}" y="${labY}" text-anchor="middle" font-size="15" font-weight="800" fill="#7a2c18" font-family="Nunito,sans-serif">${esc(it.lab)}</text>`});
+ return t+'</svg>'}
+function sheetFig(clef,n){return clef==='grand'?grandFig({n}):staffFig({clef,n})}
 function staffFig(o){const bass=o.clef==='bass',base=bass?18:30,key=o.key||0,INK='#14110f';
  const keyAcc={};(key>0?SHO.slice(0,key):SHO.slice().reverse().slice(0,-key)).forEach(l=>keyAcc[l]=key>0?1:-1);
  const items=o.n.flatMap(tk=>{if(!tk.includes('+'))return [tk];const [a,...rest]=tk.split(':'),parts=a.split('+');return parts.map((x,i)=>(i?'^':'')+[x].concat(rest).join(':'))}).map(tok=>{const stk=tok[0]==='^';if(stk)tok=tok.slice(1);const it=(()=>{if(tok==='|'||tok==='||')return {bar:tok};const [a,d='q',lab]=tok.split(':');if(a==='r')return {rest:true,d,lab};
@@ -2057,7 +2077,7 @@ function staffFig(o){const bass=o.clef==='bass',base=bass?18:30,key=o.key||0,INK
  const W=x+6,H=(hasLab?labY+10:Math.max(Y(pmin)+44,118))-top;
  let t=`<svg viewBox="0 ${top} ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Music on a ${bass?'bass':'treble'} clef staff"><rect x="0" y="${top}" width="${W}" height="${H}" rx="12" fill="#f6efe3"/>`;
  for(let i=0;i<5;i++)t+=`<rect x="6" y="${Y(i*2)-1}" width="${W-12}" height="2" fill="${INK}"/>`;
- t+=bass?`<text x="8" y="${Y(6)+15}" font-size="50" font-family="'Noto Music',serif" fill="${INK}">𝄢</text>`:`<text x="8" y="${Y(0)+16}" font-size="78" font-family="'Noto Music',serif" fill="${INK}">𝄞</text>`;
+ t+=bass?`<text x="8" y="${Y(6)+32}" font-size="50" font-family="'Noto Music',serif" fill="${INK}">𝄢</text>`:`<text x="8" y="${Y(0)+16}" font-size="78" font-family="'Noto Music',serif" fill="${INK}">𝄞</text>`;
  const kp=key>0?SHP:FLP;for(let i=0;i<Math.abs(key);i++)t+=`<text x="${kx+i*12}" y="${Y(kp[i]-(bass?2:0))+(key>0?13:8)}" font-size="48" font-family="'Noto Music',serif" fill="${INK}">${key>0?'♯':'♭'}</text>`;
  if(o.ts){const [a,b]=o.ts.split('/');t+=`<text x="${tsx+12}" y="${Y(4)-2}" text-anchor="middle" font-size="30" font-weight="900" font-family="Georgia,serif" fill="${INK}">${a}</text><text x="${tsx+12}" y="${Y(0)-2}" text-anchor="middle" font-size="30" font-weight="900" font-family="Georgia,serif" fill="${INK}">${b}</text>`}
  // beam pairs of eighths
