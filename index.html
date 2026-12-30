@@ -323,7 +323,7 @@ textarea{width:100%;min-height:90px;background:var(--bg);color:var(--ink);border
 .movebar b{font:400 22px/1.1 "Lilita One",sans-serif}.movebar p{margin:0}
 .movebar .row{justify-content:flex-start;margin:0}.movebar button,.movebar a{background:#241a00;color:var(--gold);font-weight:800;padding:0 16px;border-radius:14px;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
 .movebar .x{background:transparent;color:#241a00;text-decoration:underline}
-.micframe{width:100%;height:min(1150px,150vh);border:0;border-radius:18px;background:var(--bg)}
+.micframe{width:100%;height:900px;border:0;border-radius:18px;background:var(--bg);display:block}
 body{padding-top:env(safe-area-inset-top)}
 .fswrap{overflow-x:auto;background:var(--p1);border-radius:18px;padding:10px}
 .fswrap svg{display:block;flex:none;max-width:none!important;width:auto!important}
@@ -2023,7 +2023,7 @@ function tuPlay(m,timbre){tuStop();TU.m=m;const run=TU.run;
  $('tuname').textContent=NOTES[m%12]+(Math.floor(m/12)-1);$('tuhz').textContent=hz(m).toFixed(1)+' Hz'}
 function renderTuner(){$('tutabs').innerHTML=(ONGH?[['mic','Mic tuner']]:[]).concat([['guitar','By ear: guitar'],['voice','By ear: voice'],['piano','Piano']]).map(([k,l])=>`<button class="tog" data-tab="${k}" aria-pressed="${TU.tab===k}">${l}</button>`).join('');
  const b=$('tubody');$('tuname').hidden=$('tuhz').hidden=TU.tab==='mic';document.querySelector('#tuner .miccard').hidden=ONGH;
- if(TU.tab==='mic'){if(!b.querySelector('iframe'))b.innerHTML=`<iframe class="micframe" src="tuner/?embed=1" allow="microphone; autoplay" title="Mic tuner"></iframe>`;$('tunote').textContent='';return}
+ if(TU.tab==='mic'){if(!b.querySelector('iframe'))b.innerHTML=`<iframe class="micframe" src="tuner/?embed=1" scrolling="no" allow="microphone; autoplay" title="Mic tuner"></iframe>`;$('tunote').textContent='';return}
  window.EQMIC=false;
  if(TU.tab==='guitar'){b.innerHTML=`<div class="strs">${GSTR.map(([m,n,l])=>`<button data-tm="${m}" aria-pressed="${TU.m===m}">${n}<small>String ${l}</small></button>`).join('')}</div>
   <div class="dirs"><button class="tog" data-steady aria-pressed="${TU.steady}">Steady tone</button><button class="tog" data-steady aria-pressed="${!TU.steady}" data-pl>Plucked</button><button class="btn" data-all>Go through all 6</button><button class="btn2" data-off>Stop</button></div>`;
