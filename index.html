@@ -48,6 +48,8 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .seen{background:var(--p1);border-radius:16px;padding:12px;margin-top:10px;text-align:center}.seent{margin:0;font-weight:900;font-size:17px}.seen svg{max-width:100%;height:auto}.seen .pbox svg{max-height:130px}.seen .sfig{overflow-x:auto}
 .vwsteps{display:flex;gap:6px;margin:0 0 12px}.vwsteps i{flex:1;height:8px;border-radius:4px;background:#ffffff1a;overflow:hidden;position:relative}.vwsteps i b{position:absolute;inset:0;width:0;background:var(--gold)}.vwsteps i.done b{width:100%;background:var(--good)}
 .vwsc{display:flex;gap:8px;justify-content:center;margin:14px 0}.vwsc span{min-width:52px;padding:12px 0;border-radius:14px;background:var(--p1);font:400 24px 'Lilita One',sans-serif;transition:background .15s}.vwsc span.on{background:var(--gold);color:#1b0b06}
+.mrs{display:flex;align-items:center;gap:10px;background:var(--p1);border-radius:16px;padding:10px 12px;margin:0 0 8px}.mrs.on{outline:3px solid var(--gold)}.mrs.done{opacity:.75}.mrs .ck{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;font-weight:900}.mrs.done .ck{background:var(--good);border-color:var(--good);color:#0b2a17}.mrs .nm{flex:1;min-width:0}.mrs .nm b{display:block}.mrs .nm small{color:var(--mut)}.mrs button{min-height:40px}
+.mrs.ed{flex-wrap:wrap}.mrs.ed .nm{flex-basis:100%}.mrs.ed select{flex:1}.mrs select{min-height:40px;border-radius:10px;background:var(--p2);color:var(--ink);border:0;font:800 14px Nunito,sans-serif;padding:0 6px}.mrs .ic{width:40px;padding:0;background:var(--p2);color:var(--ink);border:0;border-radius:10px;font-weight:900}
 .tabguard{position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:29}
 #home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
 @media(max-width:560px){
@@ -412,7 +414,7 @@ body{padding-top:env(safe-area-inset-top)}
             <span><b>Drive mode</b>Hands free. Every question and answer is spoken.</span>
           </button>
           <div class="notd" id="notdcard" role="button" tabindex="0" style="cursor:pointer"><span class="nb" id="notdn">C</span><span><strong>Note of the day</strong><br><span class="mut" id="notdt">Play it a few times today.</span><br><span style="color:var(--gold);font-weight:800;font-size:14px">Tap to explore →</span></span><button id="notdplay">Play</button></div>
-          <button class="drivecta" id="goroutine" style="background:var(--good);color:#0b2a17"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="28" r="20" fill="none" stroke="#0b2a17" stroke-width="5"/><path d="M26 28V16" stroke="#0b2a17" stroke-width="5" stroke-linecap="round"/><rect x="20" y="2" width="12" height="6" rx="2" fill="#0b2a17"/></svg><span><b>Start today's practice</b>A guided 20 to 28 minute routine with spoken cues.</span></button>
+          <button class="drivecta" id="goroutine" style="background:var(--good);color:#0b2a17"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="28" r="20" fill="none" stroke="#0b2a17" stroke-width="5"/><path d="M26 28V16" stroke="#0b2a17" stroke-width="5" stroke-linecap="round"/><rect x="20" y="2" width="12" height="6" rx="2" fill="#0b2a17"/></svg><span><b id="myrtitle">My routine</b><span id="myrsub">Your daily practice steps, in your order.</span></span></button>
           <button class="drivecta" id="godaily" style="background:var(--gold);color:#241a00"><svg viewBox="0 0 52 52" aria-hidden="true"><path d="M26 4l6.5 13.5L47 19.6 36.5 30l2.5 14.6L26 37.7 13 44.6 15.5 30 5 19.6l14.5-2.1z" fill="#241a00"/></svg><span><b>Daily challenge</b><span id="godailyt">15 questions, 3 hearts. Same set all day.</span></span></button>
           <button class="lescta" id="golesson"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M4 8h14a6 6 0 0 1 4 2 6 6 0 0 1 4-2h14v28H26a4 4 0 0 0-4 3 4 4 0 0 0-4-3H4z" fill="#241a00"/><path d="M22 10v28" stroke="var(--gold)" stroke-width="2"/></svg><span><b id="lesctat">Today's lesson</b><span id="lesctas">5 minutes</span></span></button>
         </div>
@@ -560,7 +562,7 @@ body{padding-top:env(safe-area-inset-top)}
       <div class="big" id="rscore">0</div>
       <p class="mut" id="rbest"></p>
       <div class="grid" id="rgrid"></div>
-      <div class="row"><button class="btn" id="again">Play again</button><button class="btn2" id="rset" hidden>Change settings</button><button class="btn2" id="rmore">More games</button><button class="btn2" id="rhome">Home</button></div>
+      <div class="row"><button class="btn" id="rnext" hidden>Next in routine</button><button class="btn" id="again">Play again</button><button class="btn2" id="rset" hidden>Change settings</button><button class="btn2" id="rmore">More games</button><button class="btn2" id="rhome">Home</button></div>
     </div>
   </section>
 </div>
@@ -787,6 +789,15 @@ body{padding-top:env(safe-area-inset-top)}
         <div class="card"><h2>Pick my notes</h2><p class="mut">Tap notes on the wheel to choose what to drill. Your path progress stays safe.</p><svg class="ppwheel" id="ppwheel" viewBox="0 0 320 320" role="group" aria-label="Choose notes"></svg><div class="dirs" id="pppre"></div><p class="mut" style="margin:14px 0 6px">Octaves to play in (C4 is middle C). Pick one or more. C1 and C2 are very low, so use headphones for those.</p><div class="dirs" id="ppoct"></div><p class="mut" style="margin:14px 0 6px">Instrument sound. Pick one or more.</p><div class="dirs" id="ppins"></div><p class="mut" style="margin:14px 0 6px">Questions per round</p><div class="dirs qlim"></div><button class="btn" id="ppgo">Start</button></div>
       </div>
       <p class="note" style="margin-top:12px">Every answer counts toward each note's accuracy either way. Drive mode, the Daily challenge and Note of the day use whichever you picked last.</p>
+    </div>
+  </section>
+</div>
+
+<div id="myr" class="view">
+  <section class="band">
+    <div class="wrap">
+      <div class="top" style="margin-bottom:12px"><button class="back" data-home>Back</button><h3>My routine</h3><button class="btn2" id="myredit" style="margin-left:auto;min-height:40px">Edit routine</button></div>
+      <div id="myrbody"></div>
     </div>
   </section>
 </div>
@@ -1184,9 +1195,51 @@ function ask(title,text,ok){$('mtitle').textContent=title;$('mtext').textContent
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const MIX=['iv','iv','ch','pp','sd','fb','gc','gc','kb','mf'];
 const mixNow=()=>MIX.concat(lessonQs().length?['lq','lq']:[]);
+var MR={run:false,i:0,pend:null,t:null,left:0};
+const ACT={
+ 'g:iv':{t:'Intervals',g:'iv'},'g:ch':{t:'Chords',g:'ch'},'g:sd':{t:'Scale degrees',g:'sd'},'g:fb':{t:'Fretboard',g:'fb',set:()=>openFB()},'g:pp':{t:'Perfect pitch',g:'pp',set:()=>openPP()},
+ 'g:an':{t:'A or not A?',g:'an',set:()=>openAN()},'g:st':{t:'Staff notes',g:'st',set:()=>openST()},'g:gc':{t:'Which chord?',g:'gc'},'g:mf':{t:'Melody finder',g:'mf'},'g:kb':{t:'Keyboard',g:'kb',set:()=>openKB()},
+ 'weak':{t:'Weak spots',g:'weak'},'daily':{t:'Daily challenge',g:'mix',daily:true},
+ 'tuner':{t:'Tune up',min:3,open:()=>openTuner()},'lesson':{t:"Today's lesson",min:10,open:()=>{const l=nextLesson();l?openLesson(l):(show('home'),tab('learn','lessons'))}},
+ 'songs':{t:'Song practice',min:10,open:()=>openSongs()},'changes':{t:'One-minute changes',min:5,open:()=>openChanges()},'fing':{t:'Fingerstyle',min:10,open:()=>openFS()},
+ 'metro':{t:'Metronome practice',min:5,open:()=>openMetro()},'inst':{t:'Play piano and guitar',min:5,open:()=>openInst()},'rhythm':{t:'Rhythm tap-back',min:3,open:()=>openRhythm()},
+ 'vocal':{t:'Vocal warm-up',min:5,open:()=>openVW()},'hum':{t:'Hum check',min:2,open:()=>{show('home');tab('car');setTimeout(()=>{const h=$('humcard');h&&h.scrollIntoView({block:'center'})},200)}},
+ 'notd':{t:'Note of the day',min:2,open:()=>openNotd()}};
+const MRPRESET=[{k:'tuner',min:3},{k:'lesson',min:10},{k:'songs',min:10},{k:'daily'}];
+function mrSteps(){return (P.myr&&P.myr.length?P.myr:MRPRESET).filter(x=>ACT[x.k])}
+function mrDone(){const d=P.myrd||{};return d.day===day()?d.done||[]:[]}
+function mrVal(x){const a=ACT[x.k];return a.g?(a.daily?'15 questions':(x.q==null?qlim():x.q)?(x.q==null?qlim():x.q)+' questions':'No limit'):(x.min||a.min)+' min'}
+function mrMark(i){const s=mrSteps();if(!s[i])return;const d=P.myrd&&P.myrd.day===day()?P.myrd:{day:day(),done:[],bonus:0};if(!d.done.includes(i))d.done.push(i);P.myrd=d;touchDay();
+ if(!d.bonus&&s.every((x,k)=>d.done.includes(k))){d.bonus=1;addXP(30);setTimeout(()=>{toast('Routine complete! +30 XP');try{chime();say('Routine complete. Great work today.',false).catch(()=>{})}catch(e){}},400);MR.run=false}save();renderHome&&renderHome()}
+function mrNextIdx(from){const s=mrSteps(),dn=mrDone();for(let k=from;k<s.length;k++)if(!dn.includes(k))return k;for(let k=0;k<from;k++)if(!dn.includes(k))return k;return -1}
+function mrTimerStop(){clearInterval(MR.t);MR.t=null;MR.timing=null;mrPill()}
+function mrPill(){const b=$('rpill');if(!b)return;if(MR.timing!=null&&view!=='myr'){b.hidden=false;const s=mrSteps()[MR.timing];b.textContent='Routine: '+(s?ACT[s.k].t:'')+' '+fmt(Math.max(0,MR.left))}else if(!(RT.started&&RT.idx<RSTEPS.length&&view!=='routine'))b.hidden=true}
+function mrOpen(i){const s=mrSteps(),x=s[i],a=ACT[x.k];MR.run=true;MR.i=i;unlock();
+ if(a.g){MR.pend={s:a.g,i,q:a.daily?null:(x.q==null?qlim():x.q)};if(a.set)return a.set();return startGame(a.daily?'daily':'practice',a.g)}
+ mrTimerStop();MR.timing=i;MR.left=(x.min||a.min)*60;try{say(a.t+'. '+(x.min||a.min)+' minutes.',false).catch(()=>{})}catch(e){}
+ MR.t=setInterval(()=>{MR.left--;if(MR.left===60)try{say('One minute left.',false).catch(()=>{})}catch(e){}mrPill();if(view==='myr')mrRender();if(MR.left<=0){const k=MR.timing;mrTimerStop();mrMark(k);try{chime()}catch(e){}const n=mrNextIdx(k+1);if(n>=0){toast('Time! Next: '+ACT[mrSteps()[n].k].t);try{say('Time. Next: '+ACT[mrSteps()[n].k].t+'.',false).catch(()=>{})}catch(e){}}if(view==='myr')mrRender()}},1000);a.open()}
+function mrRender(){const s=mrSteps(),dn=mrDone(),ed=MR.edit,b=$('myrbody');$('myredit').textContent=ed?'Done':'Edit routine';
+ if(ed){const opts=(x,i)=>{const a=ACT[x.k];if(a.daily)return '<small class="mut">15 questions</small>';if(a.g)return `<select data-mrq="${i}">${[[null,'Usual ('+(qlim()||'no limit')+')'],[10,'10 questions'],[20,'20 questions'],[30,'30 questions'],[50,'50 questions'],[0,'No limit']].map(([v,l])=>`<option value="${v}" ${String(x.q??null)===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;return `<select data-mrm="${i}">${[1,2,3,5,7,10,15,20,30].map(v=>`<option value="${v}" ${(x.min||a.min)===v?'selected':''}>${v} min</option>`).join('')}</select>`};
+  b.innerHTML=`<p class="mut" style="margin:0 0 10px">Add what you practise every day, in the order you like. Games use a number of questions; everything else uses minutes.</p>${s.map((x,i)=>`<div class="mrs ed"><div class="nm"><b>${i+1}. ${ACT[x.k].t}</b></div>${opts(x,i)}<button class="ic" data-mrup="${i}" aria-label="Move up" ${i?'':'disabled'}>↑</button><button class="ic" data-mrdn="${i}" aria-label="Move down" ${i<s.length-1?'':'disabled'}>↓</button><button class="ic" data-mrdel="${i}" aria-label="Remove">✕</button></div>`).join('')||'<p class="mut">No steps yet.</p>'}
+  <h2 style="margin:18px 0 8px">Add a step</h2><select id="mradd" style="width:100%;min-height:48px;border-radius:12px;background:var(--p1);color:var(--ink);border:2px solid var(--line);font:800 16px Nunito,sans-serif;padding:0 10px"><option value="">Choose an activity…</option><optgroup label="Games">${Object.entries(ACT).filter(([k,a])=>a.g).map(([k,a])=>`<option value="${k}">${a.t}</option>`).join('')}</optgroup><optgroup label="Timed practice">${Object.entries(ACT).filter(([k,a])=>!a.g).map(([k,a])=>`<option value="${k}">${a.t}</option>`).join('')}</optgroup></select>
+  <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start;margin-top:14px"><button class="btn2" id="mrpreset">Reset to the starter routine</button></div>
+  <p style="margin:18px 0 6px;font-weight:800">Daily challenge questions</p><div class="dirs" style="margin:0">${[['0','From all games'],['1','Only games in my routine']].map(([v,l])=>`<button class="tog" data-mrdm="${v}" aria-pressed="${(P.dailyMine?'1':'0')===v}">${l}</button>`).join('')}</div>`;return}
+ const n=mrNextIdx(MR.run?MR.i:0),all=s.length&&dn.length>=s.length;
+ b.innerHTML=`<div class="card" style="margin-bottom:12px"><p style="margin:0;font:400 22px 'Lilita One',sans-serif">${all?'All done today!':dn.length+' of '+s.length+' done today'}</p><p class="mut" style="margin:4px 0 0">${all?'Nice work. Come back tomorrow to keep your streak.':'Tap Open on each step. Timed steps count down, even while you use the tool, and the voice tells you when to move on. Finish the whole routine for +30 XP.'}</p>
+ ${!all&&n>=0?`<button class="btn" data-mropen="${n}" style="margin-top:10px">${dn.length?'Continue':'Start'}: ${ACT[s[n].k].t}</button>`:''}</div>
+ ${s.map((x,i)=>{const d=dn.includes(i),t=MR.timing===i;return `<div class="mrs${d?' done':''}${t?' on':''}"><span class="ck">${d?'✓':i+1}</span><div class="nm"><b>${ACT[x.k].t}</b><small>${t?'Time left '+fmt(Math.max(0,MR.left)):mrVal(x)}</small></div>${d?'':`${t?`<button class="btn2" data-mrstop="${i}">Stop timer</button>`:''}<button class="btn2" data-mropen="${i}">Open</button><button class="ic" data-mrok="${i}" aria-label="Mark done" title="Mark done">✓</button>`}</div>`}).join('')}`}
+function openMyr(){MR.edit=false;mrRender();show('myr')}
+$('myredit').onclick=()=>{MR.edit=!MR.edit;mrRender()};
+$('myrbody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const S=()=>P.myr=mrSteps().map(x=>Object.assign({},x)),d=b.dataset;
+ if(d.mropen!=null)return mrOpen(+d.mropen);if(d.mrok!=null){if(MR.timing===+d.mrok)mrTimerStop();mrMark(+d.mrok);return mrRender()}if(d.mrstop!=null){mrTimerStop();return mrRender()}
+ if(d.mrup!=null){const a=S(),i=+d.mrup;[a[i-1],a[i]]=[a[i],a[i-1]];P.myrd=null}else if(d.mrdn!=null){const a=S(),i=+d.mrdn;[a[i+1],a[i]]=[a[i],a[i+1]];P.myrd=null}else if(d.mrdel!=null){const a=S();a.splice(+d.mrdel,1);P.myrd=null}
+ else if(b.id==='mrpreset'){P.myr=MRPRESET.map(x=>Object.assign({},x));P.myrd=null}else if(d.mrdm!=null)P.dailyMine=d.mrdm==='1';else return;mrTimerStop();save();mrRender()});
+$('myrbody').addEventListener('change',e=>{const t=e.target,a=mrSteps().map(x=>Object.assign({},x));if(t.id==='mradd'&&t.value){const A=ACT[t.value];a.push(A.g?{k:t.value}:{k:t.value,min:A.min});P.myr=a}
+ else if(t.dataset.mrm!=null){a[+t.dataset.mrm].min=+t.value;P.myr=a}else if(t.dataset.mrq!=null){a[+t.dataset.mrq].q=t.value==='null'?null:+t.value;P.myr=a}else return;save();mrRender()});
 function startGame(mode,skill){unlock();
  rand=mode==='daily'?mulberry([...day()].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)):Math.random;
- G={mode,skill,lim:mode==='practice'?qlim():0,lives:mode==='daily'?3:0,score:0,combo:0,n:0,c:0,xp:0,endAt:mode==='speed'?Date.now()+60000:0,q:null,done:false};
+ const mrp=MR.pend&&MR.pend.s===skill?MR.pend:null;MR.pend=null;
+ G={routine:mrp,mode,skill,lim:mode==='practice'?(mrp&&mrp.q!=null?mrp.q:qlim()):0,lives:mode==='daily'?3:0,score:0,combo:0,n:0,c:0,xp:0,endAt:mode==='speed'?Date.now()+60000:0,q:null,done:false};
  $('gtitle').textContent=mode==='daily'?'Daily challenge':mode==='speed'?'Speed run':skill==='weak'?'Weak spots':skill==='lq'?'Review quiz':skill==='an'?'A or not A?':SKILL[skill];
  $('ghearts').innerHTML='';renderDirs();show('game');if(mode==='speed')tick();nextQ()}
 function tick(){if(!G||G.mode!=='speed'||G.done)return;const left=Math.max(0,Math.ceil((G.endAt-Date.now())/1000));$('ghearts').textContent=left+'s';if(left<=0)return endGame();setTimeout(tick,250)}
@@ -1209,7 +1262,7 @@ function nextQ(){if(G.done)return;
  if(G.mode==='speed'&&Date.now()>=G.endAt)return endGame();
  if(G.mode==='practice'&&G.lim&&G.n>=G.lim)return endGame();
  let type=G.skill,force=null,extra='';
- if(G.skill==='mix')type=pick(mixNow());
+ if(G.skill==='mix'){let pool=mixNow();if(P.dailyMine&&G.mode==='daily'){const mine=mrSteps().map(x=>ACT[x.k].g).filter(g=>g&&MIX.includes(g));if(mine.length)pool=mine}type=pick(pool)}
  if(G.skill==='weak'){const w=weakPick();type=w.t;force=w.k;extra=w.a==null?'New item':'You get this one '+Math.round(w.a*100)+'% right'}
  G.q=makeQ(type,P.dirs,force);G.ans=false;G.tap=null;G.tapm=null;G.qt=performance.now();if(typeof MIC!=='undefined'&&MIC.on){MIC.used=null;$('micnote').textContent='Listening…'}
  $('gprompt').textContent=(G.mode==='daily'?'Question '+(G.n+1)+' of 15. ':'')+G.q.prompt;$('gsub').textContent=G.q.sub+(extra?'. '+extra:'');
@@ -1253,7 +1306,7 @@ function endGame(){micStop();if(G.done)return;G.done=true;const m=G.mode;let bes
  $('rtitle').textContent=m==='daily'?(G.lives>0?'Daily challenge cleared':'Out of hearts'):m==='speed'?'Time!':'Session done';
  $('rscore').textContent=m==='practice'?G.c+'/'+G.n:G.score;$('rbest').textContent=best;
  $('rgrid').innerHTML=[['Answered',G.n],['Correct',G.c],['Accuracy',G.n?Math.round(G.c/G.n*100)+'%':'0%'],['XP earned','+'+G.xp]].map(([a,b])=>`<div class="stat">${a} <span style="color:var(--gold)">${b}</span></div>`).join('');
- $('rset').hidden=!['kb','fb','pp','an','st'].includes(G.skill);show('results')}
+ $('rset').hidden=!['kb','fb','pp','an','st'].includes(G.skill);const rn=$('rnext');if(G.routine){mrMark(G.routine.i);const n=mrNextIdx(G.routine.i+1);rn.hidden=n<0;if(n>=0){rn.textContent='Next in routine: '+ACT[mrSteps()[n].k].t;rn.dataset.i=n}}else rn.hidden=true;show('results')}
 $('answers').onclick=e=>{const b=e.target.closest('.ans');if(!b)return;if(G&&G.q&&G.q.findAll&&b.dataset.k==='done')return answer(G.q.got.length>=G.q.tgt.length?G.q.ans:'done');answer(b.dataset.k)};
 $('kbwrap').onclick=e=>{const h=e.target.closest('.hit');if(!h||!G||!G.q||!G.q.kbfind||G.ans)return;unlock();const m=+h.dataset.m;tone(m,0,1,'piano');G.tapm=m;answer(G.q.kbex?String(m):String(m%12))};
 const posOf=(pc,N)=>{const r=[];for(let j=0;j<6;j++)for(let f=0;f<=N;f++)if((STRINGS[j]+f)%12===pc)r.push([j,f]);return r};
@@ -1367,7 +1420,7 @@ const NDNAT=[0,9,4,7,2,5,11],NDALL=[0,9,4,7,2,5,11,6,1,3,8,10];
 const ndCalc=dn=>{const pl=P.ndSharp?NDALL:NDNAT;return pl[((dn%pl.length)+pl.length)%pl.length]};
 const notdPc=()=>{const h=P.ndh&&P.ndh[day()];return h!=null?h:ndCalc(dayNum())};
 function rung(label,r,lock,custom){return `<div class="rung${lock?' lock':''}"><span>${label}</span><span class="bar"><i style="width:${r==null?0:Math.round(r*100)}%"></i></span><em>${lock?(custom?'off':'locked'):r==null?'new':Math.round(r*100)+'%'}</em></div>`}
-function renderHome(){
+function renderHome(){try{const S=mrSteps(),D=mrDone(),all=S.length&&D.length>=S.length,n=mrNextIdx(0);$('myrtitle').textContent=all?'Routine done today ✓':D.length?'My routine: '+D.length+' of '+S.length+' done':'Start my routine';$('myrsub').textContent=all?'Great work. See you tomorrow.':n>=0?'Next: '+ACT[S[n].k].t+'. '+S.length+' steps.':''}catch(e){}
  const L=lvOf(P.xp),a=xpAt(L),b=xpAt(L+1);$('lvl').textContent=L;$('lvlname').textContent=TITLES[Math.min(L-1,TITLES.length-1)];
  $('xpfill').style.width=Math.round((P.xp-a)/(b-a)*100)+'%';$('xptext').textContent=P.xp+' XP. '+(b-P.xp)+' to level '+(L+1)+'.';
  const today=P.daily.day===day();
@@ -1400,7 +1453,7 @@ function renderHome(){
  renderStats();
  $('badges').innerHTML=BADGES.map(([t,d,f])=>{const on=f();return `<div class="badge${on?'':' off'}"><svg viewBox="0 0 46 46"><path d="M14 2h18l-4 14H18z" fill="var(--acc)"/><circle cx="23" cy="28" r="15" fill="${on?'var(--gold)':'var(--p1)'}"/><path d="m23 19 2.6 5.4 5.9.6-4.4 4 1.2 5.8L23 32l-5.3 2.8 1.2-5.8-4.4-4 5.9-.6z" fill="${on?'#241a00':'var(--line)'}"/></svg><b>${t}</b>${d}</div>`}).join('')}
 $('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const x=MODES[+b.dataset.i];if(x.s==='pp')return openPP();if(x.s==='kb')return openKB();if(x.s==='an')return openAN();if(x.s==='st')return openST();if(x.s==='fb')return openFB();if(x.m==='rhythm')return openRhythm();if(x.m==='vocal')return openVW();startGame(x.m,x.s)};
-$('toolsel').onclick=e=>{const b=e.target.closest('[data-tool]');if(!b)return;const t=b.dataset.tool;if(t==='drive')return openDrive();if(t==='explore')return openExplore();if(t==='routine')return openRoutine();if(t==='tuner')return openTuner();if(t==='cheat')return openCheat();if(t==='fing')return openFS();if(t==='inst')return openInst();if(t==='songs')return openSongs();if(t==='metro')openMetro();else openChanges()};
+$('toolsel').onclick=e=>{const b=e.target.closest('[data-tool]');if(!b)return;const t=b.dataset.tool;if(t==='drive')return openDrive();if(t==='explore')return openExplore();if(t==='routine')return openMyr();if(t==='tuner')return openTuner();if(t==='cheat')return openCheat();if(t==='fing')return openFS();if(t==='inst')return openInst();if(t==='songs')return openSongs();if(t==='metro')openMetro();else openChanges()};
 $('gosettings').onclick=()=>show('settings');
 addEventListener('scroll',()=>{const h=document.querySelector('.apphd');if(h)h.classList.toggle('mini',scrollY>12)},{passive:true});
 var TAB='home',SUBT={learn:'journey',progress:'skills'};const SUBS={learn:[['journey','Journey'],['lessons','Lessons'],['library','Library']],progress:[['skills','Skills'],['stats','Stats'],['badges','Badges']]};const TABT={home:'Ear Quest',learn:'Learn',play:'Play',car:'Car',tools:'Tools',progress:'Progress'};
@@ -1942,8 +1995,8 @@ function renderRoutine(){const m=rmins(),st=RSTEPS[RT.idx]||RSTEPS[3];
  $('rsteps').innerHTML=RSTEPS.map((x,i)=>{const tot=m[i]*60,used=i<RT.idx?tot:i===RT.idx&&RT.started?tot-RT.left:0;return `<div class="step${i===RT.idx&&RT.started?' on':''}${i<RT.idx?' done':''}"><strong>${x[0]}</strong><span class="mut">${m[i]} min</span><span class="bar"><i style="width:${Math.round(used/tot*100)}%"></i></span></div>`}).join('');
  $('rlen').innerHTML=[20,28].map(n=>`<button class="tog" data-rlen="${n}" aria-pressed="${P.rlen===n}">${n} minutes</button>`).join('')}
 function openRoutine(){renderRoutine();show('routine')}
-function rpill(){const b=$('rpill');b.hidden=!(RT.started&&RT.idx<RSTEPS.length&&view!=='routine');if(!b.hidden)b.textContent=(RT.on?'':'Paused. ')+RSTEPS[RT.idx][0]+' '+fmt(RT.left)}
-$('rpill').onclick=()=>openRoutine();$('goroutine').onclick=openRoutine;
+function rpill(){if(MR.timing!=null)return mrPill();const b=$('rpill');b.hidden=!(RT.started&&RT.idx<RSTEPS.length&&view!=='routine');if(!b.hidden)b.textContent=(RT.on?'':'Paused. ')+RSTEPS[RT.idx][0]+' '+fmt(RT.left)}
+$('rpill').onclick=()=>{if(MR.timing!=null)return openMyr();openRoutine()};$('goroutine').onclick=openMyr;$('rnext').onclick=()=>{const i=+$('rnext').dataset.i;if(!isNaN(i))mrOpen(i)};
 $('rlen').onclick=e=>{const b=e.target.closest('[data-rlen]');if(!b||RT.started&&RT.idx<RSTEPS.length)return toast('Change the length before you start');P.rlen=+b.dataset.rlen;save();renderRoutine()};
 function rstep(i){RT.idx=i;if(i>=RSTEPS.length){RT.on=false;try{RT.wl&&RT.wl.release()}catch(e){}chime();say('Practice done. Great work today.',false).catch(()=>{});addXP(30);toast('Practice routine done! +30 XP');touchDay();save();renderRoutine();rpill();return}
  RT.left=rmins()[i]*60;chime();say((i?'Next: ':'')+RSTEPS[i][0]+'. '+rmins()[i]+' minutes.',false).catch(()=>{});renderRoutine();rpill()}
